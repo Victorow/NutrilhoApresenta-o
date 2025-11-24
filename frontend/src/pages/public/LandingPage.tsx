@@ -26,16 +26,22 @@ const LandingPage = () => {
                 vídeos educativos e receitas deliciosas que nutrem corpo e mente.
               </p>
               <div className="hero-buttons">
-                <Link to="/register-patient">
+                <a href="#como-funciona" onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' });
+                }}>
                   <Button size="lg" icon={<ArrowRight />}>
                     Começar Agora
                   </Button>
-                </Link>
-                <Link to="/videos">
+                </a>
+                <a href="#videos" onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
+                }}>
                   <Button size="lg" variant="outline" icon={<Play />}>
                     Assistir Vídeos
                   </Button>
-                </Link>
+                </a>
               </div>
               <div className="hero-stats">
                 <div className="stat-item">
@@ -179,6 +185,60 @@ const LandingPage = () => {
                 <Button size="lg" variant="outline">Cadastrar como Nutricionista</Button>
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Videos Section */}
+      <section id="videos" className="videos-section">
+        <div className="container">
+          <div className="section-header">
+            <div className="section-badge">
+              <span className="badge-icon">🎥</span>
+              <span>Vídeos Educativos</span>
+            </div>
+            <h2>Conteúdo Educativo</h2>
+            <p>Aprenda sobre nutrição através de vídeos educativos e tutoriais práticos.</p>
+          </div>
+
+          <div className="videos-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginTop: '40px' }}>
+            <div className="video-card" style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              <div className="video-placeholder" style={{ width: '100%', height: '200px', background: 'linear-gradient(135deg, #8B5CF6, #6BB6D6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Play size={48} color="white" />
+              </div>
+              <div style={{ padding: '16px' }}>
+                <h4>Introdução à Nutrição</h4>
+                <p style={{ color: '#64748B', fontSize: '14px', marginTop: '8px' }}>Aprenda os fundamentos da nutrição saudável</p>
+              </div>
+            </div>
+            
+            <div className="video-card" style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              <div className="video-placeholder" style={{ width: '100%', height: '200px', background: 'linear-gradient(135deg, #7ED957, #6BB6D6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Play size={48} color="white" />
+              </div>
+              <div style={{ padding: '16px' }}>
+                <h4>Planejamento de Refeições</h4>
+                <p style={{ color: '#64748B', fontSize: '14px', marginTop: '8px' }}>Como organizar suas refeições semanais</p>
+              </div>
+            </div>
+
+            <div className="video-card" style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              <div className="video-placeholder" style={{ width: '100%', height: '200px', background: 'linear-gradient(135deg, #FFB84D, #8B5CF6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Play size={48} color="white" />
+              </div>
+              <div style={{ padding: '16px' }}>
+                <h4>Alimentação Saudável</h4>
+                <p style={{ color: '#64748B', fontSize: '14px', marginTop: '8px' }}>Dicas práticas para uma alimentação equilibrada</p>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '40px' }}>
+            <Link to="/videos">
+              <Button variant="outline" icon={<Play />}>
+                Ver Todos os Vídeos
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

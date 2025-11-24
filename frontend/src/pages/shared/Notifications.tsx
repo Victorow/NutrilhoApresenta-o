@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Check, CheckCheck, Trash2, Filter, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { NotificationRepository } from '../../database';
 import Button from '../../components/Button';
 import './Notifications.css';
 
@@ -15,67 +17,84 @@ interface Notification {
 
 export default function Notifications() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: '1',
-      type: 'success',
-      title: 'Meta alcançada!',
-      message: 'Parabéns! Você atingiu sua meta de peso desta semana.',
-      time: '5 min atrás',
-      read: false,
-    },
-    {
-      id: '2',
-      type: 'info',
-      title: 'Novo plano alimentar',
-      message: 'Seu nutricionista criou um novo plano alimentar para você.',
-      time: '1 hora atrás',
-      read: false,
-    },
-    {
-      id: '3',
-      type: 'warning',
-      title: 'Lembrete de consulta',
-      message: 'Você tem uma consulta agendada para amanhã às 14:00.',
-      time: '3 horas atrás',
-      read: true,
-    },
-    {
-      id: '4',
-      type: 'message',
-      title: 'Nova mensagem',
-      message: 'Dra. Ana Carolina enviou uma mensagem para você.',
-      time: '1 dia atrás',
-      read: true,
-    },
-    {
-      id: '5',
-      type: 'info',
-      title: 'Registro de peso',
-      message: 'Não esqueça de registrar seu peso semanal.',
-      time: '2 dias atrás',
-      read: true,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [user]);
+
+  const loadNotifications = async () => {
+    if (!user?.id) return;
+
+    try {
+      const notificationsData = await NotificationRepository.findByUserId(user.id);
+      const formattedNotifications = notificationsData.map((n: any) => {
+        const now = new Date();
+        const created = new Date(n.created_at);
+        const diffMs = now.getTime() - created.getTime();
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+
+        let timeAgo = '';
+        if (diffMins < 60) timeAgo = `${diffMins} min atrás`;
+        else if (diffHours < 24) timeAgo = `${diffHours} hora${diffHours > 1 ? 's' : ''} atrás`;
+        else timeAgo = `${diffDays} dia${diffDays > 1 ? 's' : ''} atrás`;
+
+        return {
+          id: n.id,
+          type: n.type.toLowerCase() as 'success' | 'info' | 'warning' | 'message',
+          title: n.title,
+          message: n.message,
+          time: timeAgo,
+          read: n.is_read
+        };
+      });
+
+      setNotifications(formattedNotifications);
+    } catch (error) {
+      console.error('Erro ao carregar notificações:', error);
+    }
+  };
 
   const unreadCount = notifications.filter(n => !n.read).length;
   const filteredNotifications = filter === 'unread' 
     ? notifications.filter(n => !n.read)
     : notifications;
 
-  const markAsRead = (id: string) => {
-    setNotifications(notifications.map(n => 
-      n.id === id ? { ...n, read: true } : n
-    ));
+  const markAsRead = async (id: string) => {
+    try {
+      await NotificationRepository.markAsRead(id);
+      setNotifications(notifications.map(n => 
+        n.id === id ? { ...n, read: true } : n
+      ));
+    } catch (error) {
+      console.error('Erro ao marcar como lida:', error);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, read: true })));
+  const markAllAsRead = async () => {
+    try {
+      for (const n of notifications) {
+        if (!n.read) {
+          await NotificationRepository.markAsRead(n.id);
+        }
+      }
+      setNotifications(notifications.map(n => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('Erro ao marcar todas como lidas:', error);
+    }
   };
 
-  const deleteNotification = (id: string) => {
-    setNotifications(notifications.filter(n => n.id !== id));
+  const deleteNotification = async (id: string) => {
+    try {
+      await NotificationRepository.delete(id);
+      setNotifications(notifications.filter(n => n.id !== id));
+    } catch (error) {
+      console.error('Erro ao deletar notificação:', error);
+    }
   };
 
   const getTypeIcon = (type: string) => {

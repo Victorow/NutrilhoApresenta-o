@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Menu, X, Bell, User, LogOut } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { NotificationRepository } from '../database'
 import './Header.css'
 
 interface HeaderProps {
@@ -13,6 +14,27 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  useEffect(() => {
+    if (user?.id) {
+      loadUnreadCount()
+      // Atualizar a cada 30 segundos
+      const interval = setInterval(loadUnreadCount, 30000)
+      return () => clearInterval(interval)
+    }
+  }, [user?.id])
+
+  const loadUnreadCount = () => {
+    if (!user?.id) return
+    try {
+      const notifications = NotificationRepository.findByUserId(user.id)
+      const unread = notifications.filter(n => n.is_read === 0).length
+      setUnreadCount(unread)
+    } catch (error) {
+      // Silenciar erro
+    }
+  }
 
   const handleLogout = () => {
     logout()
@@ -40,19 +62,44 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         <nav className="header-nav desktop-nav">
           {!isAuthenticated ? (
             <>
-              <Link to="/#sobre" className="nav-link">Sobre</Link>
-              <Link to="/videos" className="nav-link">Vídeos</Link>
-              <Link to="/recipes" className="nav-link">Receitas</Link>
-              <Link to="/#contato" className="nav-link">Contato</Link>
+              <a href="/#sobre" className="nav-link" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('sobre')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Sobre</a>
+              <a href="/#videos" className="nav-link" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Vídeos</a>
+              <a href="/#receitas" className="nav-link" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('receitas')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Receitas</a>
+              <a href="/#contato" className="nav-link" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Contato</a>
               <Link to="/login" className="nav-link">Entrar</Link>
-              <Link to="/cadastro/paciente" className="btn btn-primary btn-sm">Começar Agora</Link>
+              <a href="/#como-funciona" className="btn btn-primary btn-sm" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Começar Agora</a>
             </>
           ) : (
             <>
               <Link to={getDashboardPath()} className="nav-link">Dashboard</Link>
               <Link to="/notificacoes" className="nav-link-icon">
                 <Bell size={20} />
-                <span className="notification-badge">3</span>
+                {unreadCount > 0 && <span className="notification-badge">{unreadCount}</span>}
               </Link>
               
               <div className="user-menu">
@@ -103,12 +150,42 @@ const Header: React.FC<HeaderProps> = ({ transparent = false }) => {
         <nav className="mobile-nav">
           {!isAuthenticated ? (
             <>
-              <Link to="/#sobre" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Sobre</Link>
-              <Link to="/videos" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Vídeos</Link>
-              <Link to="/recipes" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Receitas</Link>
-              <Link to="/#contato" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Contato</Link>
+              <a href="/#sobre" className="mobile-nav-link" onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('sobre')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Sobre</a>
+              <a href="/#videos" className="mobile-nav-link" onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('videos')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Vídeos</a>
+              <a href="/#receitas" className="mobile-nav-link" onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('receitas')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Receitas</a>
+              <a href="/#contato" className="mobile-nav-link" onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Contato</a>
               <Link to="/login" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Entrar</Link>
-              <Link to="/cadastro/paciente" className="btn btn-primary btn-sm" onClick={() => setMobileMenuOpen(false)}>Começar Agora</Link>
+              <a href="/#como-funciona" className="btn btn-primary btn-sm" onClick={(e) => {
+                setMobileMenuOpen(false);
+                if (window.location.pathname === '/') {
+                  e.preventDefault();
+                  document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}>Começar Agora</a>
             </>
           ) : (
             <>

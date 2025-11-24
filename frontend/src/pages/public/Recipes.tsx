@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Clock, Users, ChefHat, Search, Heart, Flame, ArrowLeft, Video, Plus } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { RecipeRepository, RecipeFavoriteRepository } from '../../database';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
 import EmptyState from '../../components/EmptyState';
@@ -22,11 +24,13 @@ interface Recipe {
 
 export default function Recipes() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [newRecipe, setNewRecipe] = useState({
     title: '',
     prepTime: '',
@@ -39,16 +43,46 @@ export default function Recipes() {
     instructions: ['']
   });
 
-  const categories = [
-    { id: 'all', label: 'Todas', icon: '🍽️' },
-    { id: 'cafe', label: 'Café da Manhã', icon: '☕' },
-    { id: 'almoco', label: 'Almoço', icon: '🍱' },
-    { id: 'lanche', label: 'Lanches', icon: '🥗' },
-    { id: 'jantar', label: 'Jantar', icon: '🍛' },
-    { id: 'sobremesa', label: 'Sobremesas', icon: '🍰' }
-  ];
+  useEffect(() => {
+    loadRecipes();
+    loadFavorites();
+  }, [user]);
 
-  const recipes: Recipe[] = [
+  const loadRecipes = async () => {
+    try {
+      const allRecipes = await RecipeRepository.findAll();
+      const formattedRecipes = allRecipes.map((r: any) => ({
+        id: r.id,
+        title: r.name,
+        image: '🍲',
+        prepTime: `${r.prep_time} min`,
+        servings: r.servings,
+        calories: r.calories,
+        difficulty: 'Fácil' as 'Fácil' | 'Médio' | 'Difícil',
+        category: r.category || 'cafe',
+        ingredients: r.ingredients ? JSON.parse(r.ingredients) : [],
+        instructions: r.instructions ? JSON.parse(r.instructions) : [],
+        nutritionist: r.nutritionist_id || 'Chef Nutrilho'
+      }));
+      setRecipes(formattedRecipes);
+    } catch (error) {
+      console.error('Erro ao carregar receitas:', error);
+      setRecipes(getMockRecipes());
+    }
+  };
+
+  const loadFavorites = async () => {
+    if (!user?.id) return;
+
+    try {
+      const favs = await RecipeFavoriteRepository.findByUserId(user.id);
+      setFavorites(favs.map((f: any) => f.recipe_id));
+    } catch (error) {
+      console.error('Erro ao carregar favoritos:', error);
+    }
+  };
+
+  const mockRecipes: Recipe[] = [
     {
       id: '1',
       title: 'Panqueca de Aveia com Banana',
@@ -204,19 +238,42 @@ export default function Recipes() {
     }
   ];
 
+  const getMockRecipes = (): Recipe[] => mockRecipes;
+
+  const toggleFavorite = async (recipeId: string) => {
+    if (!user?.id) {
+      alert('Faça login para favoritar receitas');
+      return;
+    }
+
+    try {
+      const isFavorite = favorites.includes(recipeId);
+      if (isFavorite) {
+        await RecipeFavoriteRepository.remove(user.id, recipeId);
+        setFavorites(favorites.filter(id => id !== recipeId));
+      } else {
+        await RecipeFavoriteRepository.toggle(user.id, recipeId);
+        setFavorites([...favorites, recipeId]);
+      }
+    } catch (error) {
+      console.error('Erro ao favoritar:', error);
+    }
+  };
+
+  const categories = [
+    { id: 'all', label: 'Todas', icon: '🍽️' },
+    { id: 'cafe', label: 'Café da Manhã', icon: '☕' },
+    { id: 'almoco', label: 'Almoço', icon: '🍱' },
+    { id: 'lanche', label: 'Lanches', icon: '🥗' },
+    { id: 'jantar', label: 'Jantar', icon: '🍛' },
+    { id: 'sobremesa', label: 'Sobremesas', icon: '🍰' }
+  ];
+
   const filteredRecipes = recipes.filter(recipe => {
     const matchesSearch = recipe.title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || recipe.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
-
-  const toggleFavorite = (recipeId: string) => {
-    setFavorites(prev => 
-      prev.includes(recipeId) 
-        ? prev.filter(id => id !== recipeId)
-        : [...prev, recipeId]
-    );
-  };
 
   const handleSubmitRecipe = (e: React.FormEvent) => {
     e.preventDefault();

@@ -198,6 +198,8 @@
   border-radius: var(--radius-md);
   padding: var(--spacing-md);
   transition: var(--transition);
+  position: relative;
+  overflow: hidden;
 }
 
 .weight-input-group:focus-within {
@@ -213,12 +215,14 @@
   font-weight: 700;
   background: transparent;
   color: var(--text-primary);
+  min-width: 0;
 }
 
 .weight-input-group span {
   font-size: 1.125rem;
   color: var(--text-tertiary);
   margin-left: var(--spacing-sm);
+  flex-shrink: 0;
 }
 
 .weight-info {
@@ -234,6 +238,8 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--spacing-sm) 0;
+  gap: var(--spacing-sm);
+  min-width: 0;
 }
 
 .weight-stat .label {
@@ -245,6 +251,14 @@
   font-weight: 700;
   color: var(--text-primary);
   font-size: 1rem;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  word-wrap: break-word;
+  text-align: right;
+  min-width: 0;
+  flex: 1;
+  margin-left: var(--spacing-sm);
 }
 
 .weight-stat.success {
@@ -265,14 +279,32 @@
 
 .measurements-inputs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.measurements-inputs > * {
+  min-width: 0;
 }
 
 .measurement-input-group {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1;
+}
+
+.measurement-input-group .weight-input-group {
+  width: 100%;
+  min-width: 0;
+}
+
+.measurement-input-group .weight-input-group input {
+  font-size: 1.125rem;
+  min-width: 0;
+  width: 100%;
 }
 
 .measurement-input-group label {
@@ -281,13 +313,89 @@
   color: var(--text-secondary);
 }
 
+.measurement-input-group .weight-input-group {
+  width: 100%;
+}
+
+.measurement-input-group .weight-input-group input {
+  font-size: 1.125rem;
+}
+
 @media (max-width: 768px) {
   .measurements-inputs {
     grid-template-columns: 1fr;
   }
 }
 
-/* Consultation Card */
+/* Next Consultation Card */
+.next-consultation-card h3 {
+  margin-bottom: var(--spacing-lg);
+}
+
+.next-consultation-info {
+  display: flex;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  background: linear-gradient(135deg, #F5F3FF 0%, #DCFCE7 100%);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-lg);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.next-consultation-card .date-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+}
+
+.next-consultation-card .date-circle .day {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--secondary);
+  line-height: 1;
+}
+
+.next-consultation-card .date-circle .month {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.consultation-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.consultation-details h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.consultation-details p {
+  margin: var(--spacing-xs) 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+}
+
+/* Consultation Card - mantido para compatibilidade */
 .consultation-card {
   display: flex;
   flex-direction: column;

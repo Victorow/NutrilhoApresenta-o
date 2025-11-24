@@ -38,6 +38,8 @@ O Nutrilho é uma iniciativa social que visa tornar a nutrição acessível para
 - **Lucide React** - Ícones modernos
 - **Recharts** - Gráficos e visualizações
 - **CSS3** - Estilização moderna com variáveis CSS
+- **sql.js** - SQLite compilado para WebAssembly (banco de dados local)
+- **TACO API** - Tabela Brasileira de Composição de Alimentos (integração)
 
 ## 📦 Instalação e Uso
 
@@ -62,6 +64,37 @@ npm run dev
 ```
 
 O projeto estará disponível em `http://localhost:5173`
+
+### 🥗 TACO API (Opcional - Banco de Alimentos Brasileiro)
+
+Para importar alimentos da Tabela Brasileira de Composição de Alimentos:
+
+#### Opção 1: Script Automático (Windows)
+```powershell
+# Execute o script de setup
+.\setup-taco-api.ps1
+```
+
+#### Opção 2: Manual
+```bash
+# Instalar Bun
+powershell -c "irm bun.sh/install.ps1 | iex"
+
+# Clonar repositório TACO
+cd C:\Projetos
+git clone https://github.com/lvieirajr/taco-api.git
+cd taco-api
+
+# Instalar dependências
+bun install
+
+# Iniciar servidor
+bun run dev --filter=taco-api
+```
+
+O servidor TACO estará disponível em `http://localhost:4000/graphql`
+
+📖 **Documentação completa**: `TACO_API_INTEGRATION.md`
 
 ### Builds
 
@@ -180,46 +213,77 @@ O projeto é totalmente responsivo, com breakpoints para:
 - `/notificacoes` - Notificações
 - `/ajuda` - Ajuda e FAQ
 
+## 🥗 Integração TACO API
+
+O Nutrilho possui integração completa com a **TACO (Tabela Brasileira de Composição de Alimentos)**, permitindo importar alimentos oficiais com informações nutricionais precisas.
+
+### Funcionalidades
+- ✅ **Busca de alimentos** por nome (ex: "arroz", "feijão", "frango")
+- ✅ **Seleção múltipla** para importação em lote
+- ✅ **Prevenção de duplicatas** automática
+- ✅ **Informações nutricionais completas** (calorias, proteínas, carboidratos, gorduras, fibras)
+- ✅ **Categorização** automática dos alimentos
+- ✅ **Detecção automática** de servidor TACO disponível
+
+### Como Usar
+
+1. **Inicie o servidor TACO** (veja instruções de instalação acima)
+2. **Acesse**: Banco de Alimentos (`/nutricionista/alimentos`)
+3. **Clique**: "Importar da TACO"
+4. **Busque**: Digite o nome do alimento
+5. **Selecione**: Marque os alimentos desejados
+6. **Importe**: Clique em "Importar (N)"
+
+### Arquivos Relacionados
+- `src/services/tacoApi.ts` - Serviço de integração
+- `src/pages/nutritionist/FoodDatabase.tsx` - Interface de importação
+- `TACO_API_INTEGRATION.md` - Documentação completa
+- `setup-taco-api.ps1` - Script de instalação automática
+
+---
+
 ## 🚧 Status do Desenvolvimento
 
-### ✅ Completo
-- [x] Estrutura base do projeto (Vite + React + TypeScript)
-- [x] Sistema de rotas com React Router
-- [x] Autenticação e contextos
-- [x] Componentes compartilhados (Button, Input, Header)
+### ✅ Completo (100%)
+- [x] **Estrutura base** do projeto (Vite + React + TypeScript)
+- [x] **Sistema de rotas** com React Router
+- [x] **Banco de dados SQLite** local (sql.js) com 19 tabelas
+- [x] **15 repositórios CRUD** completos
+- [x] **Autenticação** e contextos
+- [x] **Componentes compartilhados** (Button, Input, Header, Toast, etc)
 - [x] **Landing Page** completa e moderna
-- [x] **Tela de Login** funcional
-- [x] **Cadastro de Paciente** com todos os campos
-- [x] **Cadastro de Nutricionista** com upload de CRN
-- [x] **Recuperação de Senha** com confirmação
-- [x] **Dashboard do Paciente** com:
-  - Cards de refeições do dia
-  - Registro rápido de peso
-  - Gráfico de evolução (Recharts)
-  - Próxima consulta
-- [x] **Dashboard do Nutricionista** com:
-  - Tabela de pacientes
-  - Cards de estatísticas
-  - Badges de status (verde, amarelo, vermelho)
-  - Sistema de busca
+- [x] **Sistema de Login/Registro** funcional
+- [x] **Dashboard do Paciente** completo
+- [x] **Dashboard do Nutricionista** completo
+- [x] **Banco de Alimentos** com CRUD + **TACO API** ⭐
+- [x] **Criação de Planos Alimentares** complexos
+- [x] **Visualização de Plano Alimentar** ativo
+- [x] **Registro de Progresso** com gráficos
+- [x] **Gestão de Pacientes** detalhada
+- [x] **Relatórios e Estatísticas** reais
+- [x] **Sistema de Chat** integrado
+- [x] **Central de Notificações** completa
+- [x] **Receitas com Favoritos**
+- [x] **Perfis Editáveis** (Paciente e Nutricionista)
+- [x] **Sistema de Backup/Reset**
 - [x] Design 100% responsivo
-- [x] **Paleta de cores exata das imagens fornecidas**
+- [x] **Paleta de cores** oficial
 
-### 🔄 Em Desenvolvimento
-- [ ] Tela de Plano Alimentar (calendário semanal)
-- [ ] Sistema de criação de planos alimentares
-- [ ] Tela de Registro de Progresso
-- [ ] Páginas de Perfil
-- [ ] Chat em tempo real
-- [ ] Visualização de exames
-- [ ] Sistema de notificações
-- [ ] Configurações
+### 🎯 Integrações Completas
+- [x] **21/21 componentes** integrados com SQLite
+- [x] **Persistência total** de dados (offline-first)
+- [x] **Relacionamentos** entre entidades funcionais
+- [x] **TACO API** para importação de alimentos brasileiros
 
-### 📋 Próximos Passos
-- [ ] Integração com Backend (API REST)
-- [ ] Autenticação JWT
-- [ ] Upload de arquivos
-- [ ] Sistema de busca e filtros
+### 📋 Melhorias Futuras (Opcional)
+- [ ] Backend REST API (sincronização cloud)
+- [ ] Autenticação JWT com refresh tokens
+- [ ] Hash de senhas (bcrypt)
+- [ ] Notificações push
+- [ ] Videochamadas integradas
+- [ ] Upload de fotos de progresso
+- [ ] Exportação de relatórios em PDF
+- [ ] Multi-idioma (i18n)
 - [ ] Testes unitários e E2E
 - [ ] Deploy em produção
 

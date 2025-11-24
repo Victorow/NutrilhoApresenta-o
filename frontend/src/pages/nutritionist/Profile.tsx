@@ -1,34 +1,153 @@
-import { useState } from 'react';
-import { Camera, Mail, Phone, MapPin, Award, Calendar, Users, Star, Edit2, Save, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Camera, Mail, Phone, MapPin, Award, Calendar, Users, Star, Edit2, Save, X, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { NutritionistRepository, UserRepository, PatientRepository, ConsultationRepository, ProgressRecordRepository } from '../../database';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
 import './Profile.css';
 
 export default function NutritionistProfile() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    name: 'Dra. Ana Carolina Silva',
-    crn: 'CRN-3 12345/P',
-    email: 'ana.silva@nutrilho.com',
-    phone: '(11) 98765-4321',
-    city: 'São Paulo',
-    state: 'SP',
-    specializations: ['Emagrecimento', 'Nutrição Esportiva', 'Vegetarianismo'],
-    bio: 'Nutricionista formada pela USP com 8 anos de experiência. Especializada em emagrecimento saudável e nutrição esportiva. Atendo presencial e online.',
-    experience: '8 anos',
-    consultationPrice: 'R$ 180,00',
-    availability: 'Seg-Sex: 8h-18h'
+    name: '',
+    crn: '',
+    email: '',
+    phone: '',
+    city: '',
+    state: '',
+    specializations: [] as string[],
+    bio: '',
+    experience: '',
+    consultationPrice: '',
+    availability: ''
   });
+  const [stats, setStats] = useState<any[]>([]);
 
-  const stats = [
-    { icon: Users, label: 'Pacientes Ativos', value: '47', color: '#8B5CF6' },
-    { icon: Calendar, label: 'Consultas Realizadas', value: '326', color: '#6BB6D6' },
-    { icon: Award, label: 'Taxa de Sucesso', value: '94%', color: '#7ED957' },
-    { icon: Star, label: 'Avaliação', value: '4.9', color: '#FFB84D' }
-  ];
+  useEffect(() => {
+    loadProfile();
+  }, [user]);
 
-  const handleSave = () => {
-    setIsEditing(false);
+  const loadProfile = async () => {
+    if (!user?.id) return;
+
+    try {
+      // Buscar dados do usuário
+      const userData = UserRepository.findById(user.id);
+      
+      // Buscar nutricionista pelo user_id
+      const nutritionist = NutritionistRepository.findByUserId(user.id);
+      if (!nutritionist) {
+        console.error('Nutricionista não encontrado para o usuário:', user.id);
+        return;
+      }
+
+      if (userData && nutritionist) {
+        setFormData({
+          name: userData.name,
+          crn: nutritionist.crn || '',
+          email: userData.email,
+          phone: userData.phone || '',
+          city: userData.city || '',
+          state: userData.state || '',
+          specializations: nutritionist.specialty ? [nutritionist.specialty] : [],
+          bio: nutritionist.bio || '',
+          experience: nutritionist.years_experience ? `${nutritionist.years_experience} anos` : '',
+          consultationPrice: nutritionist.consultation_price ? `R$ ${nutritionist.consultation_price.toFixed(2)}` : 'R$ 180,00',
+          availability: 'Seg-Sex: 8h-18h'
+        });
+      }
+      
+      // Carregar estatísticas
+      const patients = PatientRepository.findByNutritionistId(nutritionist.id);
+      let totalConsultations = 0;
+      for (const patient of patients) {
+        const consultations = ConsultationRepository.findByPatientId(patient.id);
+        totalConsultations += consultations.length;
+      }
+
+      // Calcular taxa de sucesso real
+      let successCount = 0;
+      let patientsWithRecords = 0;
+      
+      for (const patient of patients) {
+        const records = ProgressRecordRepository.findByPatientId(patient.id)
+          .filter(r => r.weight !== null && r.weight !== undefined)
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        
+        if (records.length >= 2) {
+          patientsWithRecords++;
+          const first = records[0];
+          const last = records[records.length - 1];
+          
+          if (last.weight && first.weight) {
+            const goal = (patient.goal || '').toLowerCase();
+            
+            // Verificar sucesso baseado no objetivo
+            let isSuccess = false;
+            
+            if (goal.includes('perder') || goal.includes('lose') || goal === 'lose_weight') {
+              isSuccess = last.weight < first.weight;
+            } else if (goal.includes('ganhar') || goal.includes('gain') || goal === 'gain_muscle' || goal === 'gain_weight') {
+              isSuccess = last.weight > first.weight;
+            } else if (goal.includes('manter') || goal === 'maintain') {
+              const diff = Math.abs(last.weight - first.weight);
+              isSuccess = diff <= 2.0;
+            } else {
+              if (patient.target_weight) {
+                const initialDiff = Math.abs(first.weight - patient.target_weight);
+                const currentDiff = Math.abs(last.weight - patient.target_weight);
+                isSuccess = currentDiff < initialDiff;
+              } else {
+                isSuccess = last.weight < first.weight;
+              }
+            }
+            
+            if (isSuccess) successCount++;
+          }
+        }
+      }
+      
+      const successRate = patientsWithRecords > 0 
+        ? Math.round((successCount / patientsWithRecords) * 100) 
+        : 0;
+
+      setStats([
+        { icon: Users, label: 'Pacientes Ativos', value: String(patients.length), color: '#8B5CF6' },
+        { icon: Calendar, label: 'Consultas Realizadas', value: String(totalConsultations), color: '#6BB6D6' },
+        { icon: Award, label: 'Taxa de Sucesso', value: `${successRate}%`, color: '#7ED957' },
+        { icon: Star, label: 'Avaliação', value: '4.9', color: '#FFB84D' }
+      ]);
+    } catch (error) {
+      console.error('Erro ao carregar perfil:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user?.id || !user.nutritionistId) return;
+
+    try {
+      await UserRepository.update(user.id, {
+        name: formData.name,
+        phone: formData.phone,
+        city: formData.city,
+        state: formData.state
+      });
+
+      await NutritionistRepository.update(user.nutritionistId, {
+        bio: formData.bio,
+        specialization: formData.specializations[0] || ''
+      });
+
+      alert('Perfil atualizado com sucesso!');
+      setIsEditing(false);
+      loadProfile();
+    } catch (error) {
+      console.error('Erro ao salvar perfil:', error);
+      alert('Erro ao salvar perfil');
+    }
   };
 
   const handleCancel = () => {
@@ -45,6 +164,9 @@ export default function NutritionistProfile() {
               Editar Perfil
             </Button>
           )}
+          <Button variant="outline" icon={<ArrowLeft size={18} />} onClick={() => navigate(-1)}>
+            Voltar
+          </Button>
           {isEditing && (
             <div className="edit-actions">
               <Button variant="outline" icon={<X size={18} />} onClick={handleCancel}>

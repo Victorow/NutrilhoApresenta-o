@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, UserCheck, ArrowLeft, Home, Users } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { PatientRepository, UserRepository, NutritionistRepository } from '../../database';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import './SelectPatient.css';
@@ -17,11 +19,58 @@ interface Patient {
 
 export default function SelectPatient() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<string | null>(null);
+  const [patients, setPatients] = useState<Patient[]>([]);
 
-  // Dados mockados de pacientes
-  const patients: Patient[] = [
+  useEffect(() => {
+    loadPatients();
+  }, [user]);
+
+  const loadPatients = () => {
+    if (!user?.id) return;
+
+    try {
+      // Buscar nutricionista primeiro
+      const nutritionist = NutritionistRepository.findByUserId(user.id);
+      if (!nutritionist) {
+        console.error('Nutricionista não encontrado');
+        return;
+      }
+      
+      const patientsData = PatientRepository.findByNutritionistId(nutritionist.id);
+      const patientsWithUsers = patientsData
+        .map((p: any) => {
+          const userData = UserRepository.findById(p.user_id);
+          if (!userData) return null;
+
+          const age = p.age || (userData.birth_date
+            ? new Date().getFullYear() - new Date(userData.birth_date).getFullYear()
+            : 0);
+
+          const initials = userData.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
+
+          return {
+            id: p.id,
+            name: userData.name,
+            email: userData.email,
+            age,
+            status: 'active' as const,
+            lastConsultation: '--',
+            avatar: initials
+          };
+        })
+        .filter(Boolean);
+
+      setPatients(patientsWithUsers.filter(Boolean) as Patient[]);
+    } catch (error) {
+      console.error('Erro ao carregar pacientes:', error);
+    }
+  };
+
+  // Dados mockados de pacientes (fallback)
+  const mockPatients: Patient[] = [
     {
       id: '1',
       name: 'Maria Silva',

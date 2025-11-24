@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Scale, Ruler, TrendingUp, Calendar, Plus, History, ArrowLeft } from 'lucide-react';
+import { Scale, Ruler, TrendingUp, Calendar, Plus, History, ArrowLeft, Trash2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import EmptyState from '../../components/EmptyState';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
+import { useAuth } from '../../contexts/AuthContext';
+import { PatientRepository, ProgressRecordRepository } from '../../database';
+import { useToast } from '../../hooks/useToast';
 import './ProgressTracking.css';
 
 interface ProgressRecord {
@@ -19,7 +22,10 @@ interface ProgressRecord {
 
 export default function ProgressTracking() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [showForm, setShowForm] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{id: string} | null>(null);
   const [formData, setFormData] = useState({
     weight: '',
     waist: '',
@@ -27,13 +33,38 @@ export default function ProgressTracking() {
     arm: '',
     notes: '',
   });
+  const [records, setRecords] = useState<ProgressRecord[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const [records] = useState<ProgressRecord[]>([
-    { id: '1', date: '2024-11-01', weight: 78.5, waist: 85, hip: 100, arm: 32 },
-    { id: '2', date: '2024-11-08', weight: 77.8, waist: 84, hip: 99, arm: 31.5 },
-    { id: '3', date: '2024-11-15', weight: 77.0, waist: 83, hip: 98, arm: 31 },
-    { id: '4', date: '2024-11-22', weight: 76.2, waist: 82, hip: 97, arm: 30.5 },
-  ]);
+  useEffect(() => {
+    if (user?.id) {
+      loadRecords()
+    }
+  }, [user])
+
+  const loadRecords = () => {
+    try {
+      setLoading(true)
+      const patient = PatientRepository.findByUserId(user!.id)
+      if (patient) {
+        const dbRecords = ProgressRecordRepository.findByPatientId(patient.id)
+        const mappedRecords: ProgressRecord[] = dbRecords.map(r => ({
+          id: r.id,
+          date: r.date,
+          weight: r.weight || 0,
+          waist: r.waist || undefined,
+          hip: r.hip || undefined,
+          arm: r.arm || undefined,
+          notes: r.notes || undefined
+        }))
+        setRecords(mappedRecords)
+      }
+      setLoading(false)
+    } catch (error) {
+      showToast('Erro ao carregar registros', 'error')
+      setLoading(false)
+    }
+  }
 
   const chartData = records.map(r => ({
     date: new Date(r.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
@@ -42,14 +73,50 @@ export default function ProgressTracking() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Registro salvo:', formData);
-    setShowForm(false);
-    setFormData({ weight: '', waist: '', hip: '', arm: '', notes: '' });
+    try {
+      const patient = PatientRepository.findByUserId(user!.id);
+      if (patient) {
+        ProgressRecordRepository.create({
+          patient_id: patient.id,
+          date: new Date().toISOString().split('T')[0],
+          weight: parseFloat(formData.weight) || null,
+          waist: parseFloat(formData.waist) || null,
+          hip: parseFloat(formData.hip) || null,
+          arm: parseFloat(formData.arm) || null,
+          body_fat: null,
+          muscle_mass: null,
+          bmi: null,
+          notes: formData.notes || null
+        });
+        loadRecords();
+        setShowForm(false);
+        setFormData({ weight: '', waist: '', hip: '', arm: '', notes: '' });
+        showToast('Registro salvo com sucesso!', 'success');
+      }
+    } catch (error) {
+      showToast('Erro ao salvar registro', 'error');
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    setConfirmDelete({ id });
+  };
+
+  const executeDelete = (id: string) => {
+    try {
+      ProgressRecordRepository.delete(id);
+      loadRecords();
+      showToast('Registro deletado com sucesso', 'success');
+      setConfirmDelete(null);
+    } catch (error) {
+      showToast('Erro ao deletar registro', 'error');
+      setConfirmDelete(null);
+    }
   };
 
   const latestRecord = records[records.length - 1];
   const firstRecord = records[0];
-  const weightDiff = latestRecord.weight - firstRecord.weight;
+  const weightDiff = latestRecord && firstRecord ? latestRecord.weight - firstRecord.weight : 0;
 
   return (
     <div className="progress-page">
@@ -129,59 +196,65 @@ export default function ProgressTracking() {
           </div>
         )}
 
-        <div className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-icon weight">
-              <Scale size={24} />
-            </div>
-            <div className="stat-info">
-              <span className="stat-label">Peso Atual</span>
-              <span className="stat-value">{latestRecord.weight} kg</span>
-              <span className={`stat-change ${weightDiff < 0 ? 'positive' : 'negative'}`}>
-                {weightDiff > 0 ? '+' : ''}{weightDiff.toFixed(1)} kg
-              </span>
-            </div>
-          </div>
+        {records.length > 0 && (
+          <>
+            <div className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-icon weight">
+                  <Scale size={24} />
+                </div>
+                <div className="stat-info">
+                  <span className="stat-label">Peso Atual</span>
+                  <span className="stat-value">{latestRecord?.weight || 0} kg</span>
+                  <span className={`stat-change ${weightDiff < 0 ? 'positive' : 'negative'}`}>
+                    {weightDiff > 0 ? '+' : ''}{weightDiff.toFixed(1)} kg
+                  </span>
+                </div>
+              </div>
 
-          <div className="stat-card">
-            <div className="stat-icon waist">
-              <Ruler size={24} />
-            </div>
-            <div className="stat-info">
-              <span className="stat-label">Cintura</span>
-              <span className="stat-value">{latestRecord.waist} cm</span>
-              <span className="stat-change positive">
-                -{(firstRecord.waist! - latestRecord.waist!).toFixed(1)} cm
-              </span>
-            </div>
-          </div>
+              <div className="stat-card">
+                <div className="stat-icon waist">
+                  <Ruler size={24} />
+                </div>
+                <div className="stat-info">
+                  <span className="stat-label">Cintura</span>
+                  <span className="stat-value">{latestRecord?.waist || '-'} cm</span>
+                  {latestRecord?.waist && firstRecord?.waist && (
+                    <span className="stat-change positive">
+                      -{(firstRecord.waist - latestRecord.waist).toFixed(1)} cm
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          <div className="stat-card">
-            <div className="stat-icon hip">
-              <Ruler size={24} />
-            </div>
-            <div className="stat-info">
-              <span className="stat-label">Quadril</span>
-              <span className="stat-value">{latestRecord.hip} cm</span>
-              <span className="stat-change positive">
-                -{(firstRecord.hip! - latestRecord.hip!).toFixed(1)} cm
-              </span>
-            </div>
-          </div>
+              <div className="stat-card">
+                <div className="stat-icon hip">
+                  <Ruler size={24} />
+                </div>
+                <div className="stat-info">
+                  <span className="stat-label">Quadril</span>
+                  <span className="stat-value">{latestRecord?.hip || '-'} cm</span>
+                  {latestRecord?.hip && firstRecord?.hip && (
+                    <span className="stat-change positive">
+                      -{(firstRecord.hip - latestRecord.hip).toFixed(1)} cm
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          <div className="stat-card">
-            <div className="stat-icon progress">
-              <TrendingUp size={24} />
+              <div className="stat-card">
+                <div className="stat-icon progress">
+                  <TrendingUp size={24} />
+                </div>
+                <div className="stat-info">
+                  <span className="stat-label">Progresso</span>
+                  <span className="stat-value">{Math.abs(weightDiff).toFixed(1)} kg</span>
+                  <span className="stat-change positive">Em {records.length} semanas</span>
+                </div>
+              </div>
             </div>
-            <div className="stat-info">
-              <span className="stat-label">Progresso</span>
-              <span className="stat-value">{Math.abs(weightDiff).toFixed(1)} kg</span>
-              <span className="stat-change positive">Em {records.length} semanas</span>
-            </div>
-          </div>
-        </div>
 
-        <div className="card chart-card">
+            <div className="card chart-card">
           <div className="chart-header">
             <div>
               <h2>Evolução do Peso</h2>
@@ -203,7 +276,9 @@ export default function ProgressTracking() {
               />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+            </div>
+          </>
+        )}
 
         <div className="card history-card">
           <div className="history-header">
@@ -222,6 +297,7 @@ export default function ProgressTracking() {
                   <th>Cintura (cm)</th>
                   <th>Quadril (cm)</th>
                   <th>Braço (cm)</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,6 +310,21 @@ export default function ProgressTracking() {
                     <td>{record.waist || '-'}</td>
                     <td>{record.hip || '-'}</td>
                     <td>{record.arm || '-'}</td>
+                    <td>
+                      <button 
+                        onClick={() => handleDelete(record.id)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#ff4444',
+                          cursor: 'pointer',
+                          padding: '5px'
+                        }}
+                        title="Deletar registro"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -253,6 +344,18 @@ export default function ProgressTracking() {
           </div>
         </div>
       </div>
+
+      {confirmDelete && (
+        <div className="confirm-modal-overlay">
+          <div className="confirm-modal">
+            <p>Deseja deletar este registro?</p>
+            <div className="confirm-buttons">
+              <Button onClick={() => executeDelete(confirmDelete.id)}>Confirmar</Button>
+              <Button variant="outline" onClick={() => setConfirmDelete(null)}>Cancelar</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

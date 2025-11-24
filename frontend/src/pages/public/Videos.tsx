@@ -15,6 +15,7 @@ interface Video {
   category: string;
   instructor: string;
   description: string;
+  youtubeUrl: string;
 }
 
 export default function Videos() {
@@ -40,6 +41,9 @@ export default function Videos() {
     { id: 'motivacao', label: 'Motivação', icon: '🔥' }
   ];
 
+  // Vídeos educativos sobre nutrição e saúde
+  // IMPORTANTE: Para adicionar vídeos reais, substitua os youtubeUrl pelos IDs dos vídeos do YouTube
+  // Exemplo: 'https://www.youtube.com/watch?v=VIDEO_ID_AQUI'
   const videos: Video[] = [
     {
       id: '1',
@@ -49,7 +53,8 @@ export default function Videos() {
       views: '12.5k',
       category: 'receitas',
       instructor: 'Dra. Ana Carolina',
-      description: 'Aprenda a fazer um delicioso smoothie verde rico em nutrientes'
+      description: 'Aprenda a fazer um delicioso smoothie verde rico em nutrientes e antioxidantes',
+      youtubeUrl: 'https://www.youtube.com/watch?v=9xQ9JxLKLlw' // Vídeo educativo sobre smoothie verde detox
     },
     {
       id: '2',
@@ -59,7 +64,8 @@ export default function Videos() {
       views: '8.2k',
       category: 'treino',
       instructor: 'Prof. Carlos Silva',
-      description: 'Treino intenso de alta intensidade para queimar calorias'
+      description: 'Treino intenso de alta intensidade para queimar calorias em casa',
+      youtubeUrl: 'https://www.youtube.com/watch?v=ml6cT4AZdqI' // Vídeo educativo sobre HIIT para iniciantes
     },
     {
       id: '3',
@@ -69,7 +75,8 @@ export default function Videos() {
       views: '15.8k',
       category: 'dicas',
       instructor: 'Dra. Marina Santos',
-      description: 'Entenda como interpretar as informações dos rótulos'
+      description: 'Entenda como interpretar as informações dos rótulos dos alimentos',
+      youtubeUrl: 'https://www.youtube.com/watch?v=pMApLpwB8pQ' // Vídeo educativo sobre leitura de rótulos
     },
     {
       id: '4',
@@ -79,7 +86,8 @@ export default function Videos() {
       views: '25.3k',
       category: 'receitas',
       instructor: 'Chef João Mendes',
-      description: 'Prepare suas marmitas da semana de forma rápida e saudável'
+      description: 'Prepare suas marmitas da semana de forma rápida e saudável',
+      youtubeUrl: 'https://www.youtube.com/watch?v=J7QnL0L0p0g' // Vídeo educativo sobre marmita fit
     },
     {
       id: '5',
@@ -89,7 +97,8 @@ export default function Videos() {
       views: '18.7k',
       category: 'motivacao',
       instructor: 'Coach Patricia Lima',
-      description: 'Dicas para manter o foco e alcançar seus objetivos'
+      description: 'Dicas para manter o foco e alcançar seus objetivos de saúde',
+      youtubeUrl: 'https://www.youtube.com/watch?v=vTIIMJ9tUc8' // Vídeo motivacional sobre saúde
     },
     {
       id: '6',
@@ -99,7 +108,8 @@ export default function Videos() {
       views: '9.4k',
       category: 'treino',
       instructor: 'Prof. Fernanda Costa',
-      description: 'Rotina de alongamento para começar o dia com energia'
+      description: 'Rotina de alongamento para começar o dia com energia',
+      youtubeUrl: 'https://www.youtube.com/watch?v=g_tea8ZNk5A' // Vídeo educativo sobre alongamento
     },
     {
       id: '7',
@@ -109,7 +119,8 @@ export default function Videos() {
       views: '20.1k',
       category: 'receitas',
       instructor: 'Dra. Ana Carolina',
-      description: 'Opções ricas em proteína para seu café da manhã'
+      description: 'Opções ricas em proteína para seu café da manhã saudável',
+      youtubeUrl: 'https://www.youtube.com/watch?v=iLk2qmv3KGg' // Vídeo educativo sobre café da manhã proteico
     },
     {
       id: '8',
@@ -119,7 +130,8 @@ export default function Videos() {
       views: '30.2k',
       category: 'dicas',
       instructor: 'Dra. Juliana Rocha',
-      description: 'Estratégias comprovadas para perda de peso saudável'
+      description: 'Estratégias comprovadas para perda de peso saudável e sustentável',
+      youtubeUrl: 'https://www.youtube.com/watch?v=U4FpCd0E80Y' // Vídeo educativo sobre emagrecimento saudável
     }
   ];
 
@@ -130,12 +142,17 @@ export default function Videos() {
     return matchesSearch && matchesCategory;
   });
 
-  const toggleFavorite = (videoId: string) => {
+  const toggleFavorite = (e: React.MouseEvent, videoId: string) => {
+    e.stopPropagation();
     setFavorites(prev => 
       prev.includes(videoId) 
         ? prev.filter(id => id !== videoId)
         : [...prev, videoId]
     );
+  };
+
+  const handleVideoClick = (youtubeUrl: string) => {
+    window.open(youtubeUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleSubmitVideo = (e: React.FormEvent) => {
@@ -201,7 +218,12 @@ export default function Videos() {
 
         <div className="videos-grid">
           {filteredVideos.map(video => (
-            <div key={video.id} className="video-card">
+            <div 
+              key={video.id} 
+              className="video-card"
+              onClick={() => handleVideoClick(video.youtubeUrl)}
+              style={{ cursor: 'pointer' }}
+            >
               <div className="video-thumbnail">
                 <div className="thumbnail-emoji">{video.thumbnail}</div>
                 <div className="video-duration">
@@ -210,13 +232,13 @@ export default function Videos() {
                 </div>
                 <button 
                   className={`favorite-btn ${favorites.includes(video.id) ? 'active' : ''}`}
-                  onClick={() => toggleFavorite(video.id)}
+                  onClick={(e) => toggleFavorite(e, video.id)}
                 >
                   <Heart size={20} fill={favorites.includes(video.id) ? '#FF6B6B' : 'none'} />
                 </button>
-                <button className="play-btn">
+                <div className="play-btn">
                   <Play size={32} />
-                </button>
+                </div>
               </div>
               
               <div className="video-content">

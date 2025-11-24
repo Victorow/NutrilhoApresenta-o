@@ -331,4 +331,96 @@
   .card-header button {
     width: 100%;
   }
+
+  .nutritionists-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Estilos para lista de nutricionistas */
+.no-nutritionist-banner {
+  text-align: center;
+  padding: var(--spacing-2xl);
+  margin-bottom: var(--spacing-2xl);
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  border: 2px dashed var(--secondary);
+}
+
+.no-nutritionist-banner h2 {
+  margin: 0 0 var(--spacing-sm) 0;
+  color: var(--text-primary);
+}
+
+.no-nutritionist-banner p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.nutritionists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--spacing-xl);
+  margin-bottom: var(--spacing-2xl);
+}
+
+.nutritionist-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: var(--spacing-xl);
+  transition: all 0.3s ease;
+}
+
+.nutritionist-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl);
+}
+
+.nutritionist-avatar-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: var(--spacing-md);
+}
+
+.nutritionist-card h3 {
+  margin: 0 0 var(--spacing-xs) 0;
+  color: var(--text-primary);
+}
+
+.nutritionist-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+  width: 100%;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  justify-content: center;
+}
+
+.detail-item svg {
+  color: var(--secondary);
+}
+
+.bio-preview {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: var(--spacing-md) 0 var(--spacing-xl) 0;
+  min-height: 60px;
 }

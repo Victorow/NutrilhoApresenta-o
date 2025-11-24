@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Lock, Globe, Moon, Shield, Database, HelpCircle, ArrowLeft } from 'lucide-react';
+import { Bell, Lock, Globe, Moon, Shield, Database, HelpCircle, ArrowLeft, Trash2 } from 'lucide-react';
 import Button from '../../components/Button';
+import { exportDatabaseFile } from '../../database';
 import './Settings.css';
 
 export default function Settings() {
@@ -23,6 +24,47 @@ export default function Settings() {
   const handleSave = () => {
     console.log('Configurações salvas:', settings);
     alert('Configurações salvas com sucesso!');
+  };
+
+  const handleResetDatabase = () => {
+    const confirmation = window.confirm(
+      '⚠️ ATENÇÃO: Esta ação irá apagar TODOS os dados do aplicativo de forma permanente!\n\n' +
+      'Isso inclui:\n' +
+      '• Todos os alimentos cadastrados\n' +
+      '• Todos os pacientes\n' +
+      '• Todos os planos alimentares\n' +
+      '• Todo o histórico de progresso\n' +
+      '• Todas as consultas e mensagens\n\n' +
+      'Esta ação NÃO pode ser desfeita.\n\n' +
+      'Deseja continuar?'
+    );
+    
+    if (confirmation) {
+      const secondConfirmation = window.confirm(
+        'Tem CERTEZA ABSOLUTA?\n\nÚltima chance para cancelar!'
+      );
+      
+      if (secondConfirmation) {
+        try {
+          localStorage.clear();
+          alert('✅ Todos os dados foram apagados com sucesso!\n\nO aplicativo será recarregado.');
+          window.location.reload();
+        } catch (error) {
+          console.error('Erro ao limpar dados:', error);
+          alert('Erro ao limpar dados. Tente novamente.');
+        }
+      }
+    }
+  };
+
+  const handleExportDatabase = () => {
+    try {
+      exportDatabaseFile();
+      alert('✅ Backup do banco de dados baixado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar banco:', error);
+      alert('Erro ao exportar banco de dados.');
+    }
   };
 
   return (
@@ -177,8 +219,27 @@ export default function Settings() {
               </div>
 
               <div className="setting-item">
-                <Button variant="outline" icon={<Database size={18} />}>
-                  Baixar Meus Dados (LGPD)
+                <Button variant="outline" icon={<Database size={18} />} onClick={handleExportDatabase}>
+                  Baixar Backup do Banco de Dados
+                </Button>
+              </div>
+              
+              <div className="setting-item" style={{ marginTop: '20px', paddingTop: '20px', borderTop: '2px solid #ff4444' }}>
+                <div style={{ marginBottom: '10px' }}>
+                  <h3 style={{ color: '#ff4444', marginBottom: '5px' }}>⚠️ Zona de Perigo</h3>
+                  <p style={{ fontSize: '13px', color: '#666' }}>Esta ação não pode ser desfeita</p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  icon={<Trash2 size={18} />}
+                  onClick={handleResetDatabase}
+                  style={{ 
+                    borderColor: '#ff4444', 
+                    color: '#ff4444',
+                    width: '100%'
+                  }}
+                >
+                  Limpar Todos os Dados do Aplicativo
                 </Button>
               </div>
             </div>

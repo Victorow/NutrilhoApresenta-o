@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Search, Plus, X, Copy, Save, Send } from 'lucide-react';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
 import ToastContainer from '../../components/ToastContainer';
 import { useToast } from '../../hooks/useToast';
+import { useAuth } from '../../contexts/AuthContext';
+import { PatientRepository, FoodRepository, MealPlanRepository, MealRepository, MealFoodRepository, NutritionistRepository, UserRepository } from '../../database';
 import './CreateMealPlan.css';
 
 interface Food {
@@ -26,7 +28,12 @@ interface Meal {
 
 export default function CreateMealPlan() {
   const navigate = useNavigate();
+  const params = useParams();
   const { toasts, showSuccess, showError, removeToast } = useToast();
+  const { user } = useAuth();
+  
+  // Pegar patientId da URL se estiver presente
+  const patientIdFromUrl = params.patientId;
   
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMeal, setSelectedMeal] = useState<string>('breakfast');
@@ -38,23 +45,105 @@ export default function CreateMealPlan() {
     { id: 'dinner', name: 'Jantar', time: '19:30', foods: [] },
     { id: 'supper', name: 'Ceia', time: '21:30', foods: [] }
   ]);
+  
+  // Estados adicionais para SQLite
+  const [selectedPatient, setSelectedPatient] = useState<string>('');
+  const [patients, setPatients] = useState<any[]>([]);
+  const [foodDatabase, setFoodDatabase] = useState<Food[]>([]);
+  const [planName, setPlanName] = useState('');
+  const [planDescription, setPlanDescription] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const foodDatabase: Food[] = [
-    { id: '1', name: 'Arroz Integral', portion: '100g', calories: 123, protein: 2.6, carbs: 25.8, fat: 1.0 },
-    { id: '2', name: 'Peito de Frango', portion: '100g', calories: 165, protein: 31.0, carbs: 0, fat: 3.6 },
-    { id: '3', name: 'Batata Doce', portion: '100g', calories: 86, protein: 1.6, carbs: 20.1, fat: 0.1 },
-    { id: '4', name: 'Ovo Cozido', portion: '1 unidade', calories: 78, protein: 6.3, carbs: 0.6, fat: 5.3 },
-    { id: '5', name: 'Aveia', portion: '30g', calories: 117, protein: 4.1, carbs: 20.7, fat: 2.3 },
-    { id: '6', name: 'Banana', portion: '1 unidade', calories: 89, protein: 1.1, carbs: 22.8, fat: 0.3 },
-    { id: '7', name: 'Brócolis', portion: '100g', calories: 34, protein: 2.8, carbs: 7.0, fat: 0.4 },
-    { id: '8', name: 'Salmão', portion: '100g', calories: 208, protein: 20.0, carbs: 0, fat: 13.0 },
-    { id: '9', name: 'Abacate', portion: '50g', calories: 80, protein: 1.0, carbs: 4.3, fat: 7.3 },
-    { id: '10', name: 'Iogurte Natural', portion: '100ml', calories: 61, protein: 3.5, carbs: 4.7, fat: 3.3 }
-  ];
+  // Carregar dados iniciais do banco
+  useEffect(() => {
+    const loadInitialData = async () => {
+      try {
+        setLoading(true);
+        
+        if (!user?.id) {
+          showError('Usuário não autenticado');
+          navigate('/login');
+          return;
+        }
+        
+        // Buscar nutricionista primeiro
+        const nutritionist = NutritionistRepository.findByUserId(user.id);
+        if (!nutritionist) {
+          showError('Nutricionista não encontrado');
+          setLoading(false);
+          return;
+        }
+        
+        // Carregar pacientes do nutricionista
+        const loadedPatients = PatientRepository.findByNutritionistId(nutritionist.id);
+        console.log('Pacientes encontrados para criar plano:', loadedPatients.length);
+        setPatients(loadedPatients);
+        
+        // Se houver patientId na URL, definir automaticamente
+        if (patientIdFromUrl) {
+          console.log('PatientId encontrado na URL:', patientIdFromUrl);
+          // Verificar se o paciente existe na lista
+          const patientExists = loadedPatients.find((p: any) => p.id === patientIdFromUrl);
+          if (patientExists) {
+            setSelectedPatient(patientIdFromUrl);
+            console.log('Paciente selecionado automaticamente:', patientIdFromUrl);
+          } else {
+            console.warn('Paciente não encontrado na lista:', patientIdFromUrl);
+            showError('Paciente não encontrado');
+          }
+        }
+        
+        // Carregar alimentos do banco
+        const loadedFoods = FoodRepository.findAll();
+        const mappedFoods: Food[] = loadedFoods.map(f => ({
+          id: f.id,
+          name: f.name,
+          portion: `${f.serving_size}${f.unit || 'g'}`,
+          calories: f.calories || 0,
+          protein: f.protein || 0,
+          carbs: f.carbs || 0,
+          fat: f.fats || 0
+        }));
+        setFoodDatabase(mappedFoods);
+        
+        // Carregar rascunho se existir (apenas se não houver patientId na URL)
+        if (!patientIdFromUrl) {
+          const draft = localStorage.getItem('meal_plan_draft');
+          if (draft) {
+            try {
+              const parsed = JSON.parse(draft);
+              setSelectedPatient(parsed.selectedPatient || '');
+              setPlanName(parsed.planName || '');
+              setPlanDescription(parsed.planDescription || '');
+              setStartDate(parsed.startDate || '');
+              setEndDate(parsed.endDate || '');
+              if (parsed.meals) {
+                setMeals(parsed.meals);
+              }
+            } catch (error) {
+              // Erro ao carregar rascunho - silenciar
+            }
+          }
+        }
+        
+        setLoading(false);
+      } catch (error) {
+        showError('Erro ao carregar dados do banco.');
+        setLoading(false);
+      }
+    };
+    
+    loadInitialData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, patientIdFromUrl]);
 
-  const filteredFoods = foodDatabase.filter(food =>
-    food.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredFoods = searchTerm.trim() === ''
+    ? foodDatabase
+    : foodDatabase.filter(food =>
+        food.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
 
   const addFoodToMeal = (food: Food) => {
     setMeals(meals.map(meal => {
@@ -106,8 +195,16 @@ export default function CreateMealPlan() {
 
   const handleSaveDraft = () => {
     try {
-      // Salvar rascunho no localStorage
-      localStorage.setItem('meal_plan_draft', JSON.stringify(meals));
+      // Salvar estado completo como rascunho no localStorage
+      const draft = {
+        selectedPatient,
+        planName,
+        planDescription,
+        startDate,
+        endDate,
+        meals
+      };
+      localStorage.setItem('meal_plan_draft', JSON.stringify(draft));
       showSuccess('Rascunho salvo com sucesso!');
     } catch (error) {
       showError('Erro ao salvar rascunho. Tente novamente.');
@@ -116,34 +213,78 @@ export default function CreateMealPlan() {
 
   const handleSendToPatient = () => {
     try {
-      // Validar se há pelo menos uma refeição com alimentos
-      const hasFood = meals.some(meal => meal.foods.length > 0);
+      // Validações
+      if (!selectedPatient) {
+        showError('Selecione um paciente antes de enviar o plano.');
+        return;
+      }
       
+      const hasFood = meals.some(meal => meal.foods.length > 0);
       if (!hasFood) {
         showError('Adicione pelo menos um alimento antes de enviar o plano.');
         return;
       }
-
-      // Aqui você pode adicionar a lógica para enviar ao backend
-      // const response = await api.post('/meal-plans', { meals, patientId: selectedPatient });
       
-      // Salvar no localStorage por enquanto
-      const savedPlans = JSON.parse(localStorage.getItem('meal_plans') || '[]');
-      savedPlans.push({
-        id: Date.now().toString(),
-        meals,
-        createdAt: new Date().toISOString(),
-        totals: calculateTotals()
+      if (!planName.trim()) {
+        showError('Digite um nome para o plano alimentar.');
+        return;
+      }
+      
+      // Calcular totais
+      const totals = calculateTotals();
+      
+      // Criar MealPlan no banco de dados
+      const mealPlanId = MealPlanRepository.create({
+        patient_id: selectedPatient,
+        nutritionist_id: user!.id,
+        name: planName,
+        description: planDescription,
+        start_date: startDate || new Date().toISOString().split('T')[0],
+        end_date: endDate || '',
+        target_calories: Math.round(totals.calories),
+        target_protein: parseFloat(totals.protein.toFixed(1)),
+        target_carbs: parseFloat(totals.carbs.toFixed(1)),
+        target_fats: parseFloat(totals.fat.toFixed(1)),
+        status: 'ACTIVE'
       });
-      localStorage.setItem('meal_plans', JSON.stringify(savedPlans));
-
-      // Mostrar toast de sucesso
+      
+      // Criar Meals e MealFoods
+      meals.forEach((meal, index) => {
+        if (meal.foods.length > 0) {
+          const mealId = MealRepository.create({
+            meal_plan_id: mealPlanId,
+            name: meal.name,
+            time: meal.time,
+            description: '',
+            order_index: index,
+            meal_type: 'MEAL' // Valor padrão para meal_type caso a coluna exista
+          });
+          
+          // Criar MealFoods
+          meal.foods.forEach(food => {
+            const portionMatch = food.portion.match(/(\d+)([a-zA-Z]+)/);
+            const unit = portionMatch ? portionMatch[2] : 'g';
+            
+            MealFoodRepository.create({
+              meal_id: mealId,
+              food_id: food.id,
+              quantity: food.quantity,
+              unit: unit
+            });
+          });
+        }
+      });
+      
+      // Limpar rascunho
+      localStorage.removeItem('meal_plan_draft');
+      
       showSuccess('Plano alimentar enviado com sucesso ao paciente! 🎉');
-
-      // Redirecionar para home após 1.5 segundos
+      
+      // Redirecionar após 1.5s
       setTimeout(() => {
-        navigate('/home');
+        navigate('/nutricionista/pacientes');
       }, 1500);
+      
     } catch (error) {
       showError('Erro ao enviar plano. Tente novamente.');
     }
@@ -151,6 +292,16 @@ export default function CreateMealPlan() {
 
   const totals = calculateTotals();
   const currentMeal = getCurrentMeal();
+
+  if (loading) {
+    return (
+      <div className="create-meal-plan-page">
+        <div className="container">
+          <div className="loading">Carregando dados...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="create-meal-plan-page">
@@ -171,6 +322,126 @@ export default function CreateMealPlan() {
             <Button variant="primary" icon={<Send size={18} />} onClick={handleSendToPatient}>
               Enviar ao Paciente
             </Button>
+          </div>
+        </div>
+
+        {/* Seleção de Paciente e Informações do Plano */}
+        <div className="plan-info-section">
+          <div className="card" style={{ marginBottom: '20px', padding: '20px' }}>
+            <h3 style={{ marginBottom: '15px' }}>Informações do Plano</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Paciente *</label>
+                {patientIdFromUrl && selectedPatient ? (
+                  <div style={{ 
+                    padding: '10px', 
+                    borderRadius: '8px', 
+                    border: '1px solid #7ED957',
+                    backgroundColor: '#F0FDF4',
+                    fontSize: '14px',
+                    color: '#166534'
+                  }}>
+                    ✓ Paciente selecionado: {(() => {
+                      const patient = patients.find((p: any) => p.id === selectedPatient);
+                      if (patient) {
+                        const userData = UserRepository.findById(patient.user_id);
+                        return userData?.name || `Paciente ID: ${patient.id.substring(0, 8)}`;
+                      }
+                      return 'Carregando...';
+                    })()}
+                  </div>
+                ) : (
+                  <select
+                    value={selectedPatient}
+                    onChange={(e) => setSelectedPatient(e.target.value)}
+                    style={{ 
+                      width: '100%', 
+                      padding: '10px', 
+                      borderRadius: '8px', 
+                      border: '1px solid #e0e0e0',
+                      fontSize: '14px'
+                    }}
+                    required
+                  >
+                    <option value="">Selecione um paciente</option>
+                    {patients.map(patient => {
+                      // Buscar dados do usuário para mostrar o nome
+                      const userData = UserRepository.findById(patient.user_id);
+                      const userName = userData?.name || `Paciente ID: ${patient.id.substring(0, 8)}`;
+                      return (
+                        <option key={patient.id} value={patient.id}>
+                          {userName}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Nome do Plano *</label>
+                <input
+                  type="text"
+                  value={planName}
+                  onChange={(e) => setPlanName(e.target.value)}
+                  placeholder="Ex: Plano de Ganho de Massa"
+                  style={{ 
+                    width: '100%', 
+                    padding: '10px', 
+                    borderRadius: '8px', 
+                    border: '1px solid #e0e0e0',
+                    fontSize: '14px'
+                  }}
+                  required
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Descrição</label>
+                <textarea
+                  value={planDescription}
+                  onChange={(e) => setPlanDescription(e.target.value)}
+                  placeholder="Observações sobre o plano..."
+                  style={{ 
+                    width: '100%', 
+                    padding: '10px', 
+                    borderRadius: '8px', 
+                    border: '1px solid #e0e0e0',
+                    fontSize: '14px',
+                    minHeight: '60px',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Data Início</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  style={{ 
+                    width: '100%', 
+                    padding: '10px', 
+                    borderRadius: '8px', 
+                    border: '1px solid #e0e0e0',
+                    fontSize: '14px'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Data Fim</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  style={{ 
+                    width: '100%', 
+                    padding: '10px', 
+                    borderRadius: '8px', 
+                    border: '1px solid #e0e0e0',
+                    fontSize: '14px'
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 

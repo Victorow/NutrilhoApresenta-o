@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Paperclip, Image, Smile, Phone, Video, MoreVertical } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { MessageRepository, PatientRepository, NutritionistRepository } from '../../database';
 import Button from '../../components/Button';
+import { useToast } from '../../hooks/useToast';
 import './Chat.css';
 
 interface Message {
@@ -14,15 +16,64 @@ interface Message {
 
 export default function Chat() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<Message[]>([
-    { id: '1', sender: 'other', text: 'Olá! Como você está se sentindo hoje?', time: '10:30', status: 'read' },
-    { id: '2', sender: 'me', text: 'Oi! Estou me sentindo muito bem, obrigado!', time: '10:32', status: 'read' },
-    { id: '3', sender: 'other', text: 'Que ótimo! Vi que você registrou seu peso hoje. Parabéns pelo progresso! 🎉', time: '10:33', status: 'read' },
-    { id: '4', sender: 'me', text: 'Sim! Estou muito animado com os resultados', time: '10:35', status: 'read' },
-    { id: '5', sender: 'other', text: 'Continue assim! Você está seguindo o plano alimentar direitinho?', time: '10:36', status: 'read' },
-    { id: '6', sender: 'me', text: 'Sim, estou seguindo certinho. Só tive dificuldade com o lanche da tarde ontem', time: '10:38', status: 'delivered' },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [otherUserId, setOtherUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadMessages();
+  }, [user]);
+
+  const loadMessages = async () => {
+    if (!user?.id) return;
+
+    try {
+      // Determinar o outro usuário (nutricionista ou paciente)
+      let otherId = null;
+      if (user.role === 'patient' && user.patientId) {
+        const patientData = await PatientRepository.findById(user.patientId);
+        if (patientData?.nutritionist_id) {
+          const nutritionistData = await NutritionistRepository.findById(patientData.nutritionist_id);
+          otherId = nutritionistData?.user_id;
+        }
+      } else if (user.role === 'nutritionist' && user.nutritionistId) {
+        // Pegar primeiro paciente para demo
+        const patients = await PatientRepository.findByNutritionistId(user.nutritionistId);
+        if (patients.length > 0) {
+          otherId = patients[0].user_id;
+        }
+      }
+
+      setOtherUserId(otherId);
+
+      if (!otherId) {
+        setMessages([]);
+        return;
+      }
+
+      // Carregar mensagens
+      const allMessages = await MessageRepository.findConversation(user.id, otherId);
+      const formattedMessages = allMessages.map((m: any) => ({
+        id: m.id,
+        sender: m.sender_id === user.id ? 'me' : 'other',
+        text: m.content,
+        time: new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        status: m.is_read ? 'read' : 'delivered'
+      }));
+
+      setMessages(formattedMessages);
+
+      // Marcar mensagens como lidas
+      for (const m of allMessages) {
+        if (m.receiver_id === user.id && !m.is_read) {
+          await MessageRepository.markAsRead(m.id);
+        }
+      }
+    } catch (error) {
+      // Erro silencioso ao carregar mensagens
+    }
+  };
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,21 +86,32 @@ export default function Chat() {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim() || !user?.id || !otherUserId) return;
 
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      sender: 'me',
-      text: message,
-      time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      status: 'sent',
-    };
+    try {
+      const createdMessage = await MessageRepository.create({
+        sender_id: user.id,
+        receiver_id: otherUserId,
+        content: message,
+        is_read: false
+      });
 
-    setMessages([...messages, newMessage]);
-    setMessage('');
-    inputRef.current?.focus();
+      const newMessage: Message = {
+        id: createdMessage.id,
+        sender: 'me',
+        text: message,
+        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        status: 'sent',
+      };
+
+      setMessages([...messages, newMessage]);
+      setMessage('');
+      inputRef.current?.focus();
+    } catch (error) {
+      showToast('Erro ao enviar mensagem', 'error');
+    }
   };
 
   const otherUser = user?.role === 'patient' 

@@ -1,30 +1,86 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Calendar, MapPin, Target, Camera, ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { PatientRepository, UserRepository } from '../../database';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
+import { useToast } from '../../hooks/useToast';
 import './Profile.css';
 
 export default function PatientProfile() {
   const navigate = useNavigate();
+  const { user, updateProfile } = useAuth();
+  const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [profile, setProfile] = useState({
-    name: 'João Silva',
-    email: 'joao.silva@email.com',
-    phone: '(11) 98765-4321',
-    birthdate: '1990-05-15',
-    city: 'São Paulo',
-    state: 'SP',
-    weight: '76.2',
-    height: '175',
-    goal: 'Perder peso',
+    name: '',
+    email: '',
+    phone: '',
+    birthdate: '',
+    city: '',
+    state: '',
+    weight: '',
+    height: '',
+    goal: '',
   });
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadProfile();
+  }, [user]);
+
+  const loadProfile = async () => {
+    if (!user?.id || !user.patientId) return;
+
+    try {
+      const userData = await UserRepository.findById(user.id);
+      const patientData = await PatientRepository.findById(user.patientId);
+
+      if (userData && patientData) {
+        setProfile({
+          name: userData.name,
+          email: userData.email,
+          phone: userData.phone || '',
+          birthdate: userData.birth_date || '',
+          city: userData.city || '',
+          state: userData.state || '',
+          weight: String(patientData.current_weight || ''),
+          height: String(patientData.height || ''),
+          goal: patientData.goal || '',
+        });
+      }
+    } catch (error) {
+      showToast('Erro ao carregar perfil', 'error');
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Perfil atualizado:', profile);
-    setIsEditing(false);
-    alert('Perfil atualizado com sucesso!');
+
+    if (!user?.id || !user.patientId) return;
+
+    try {
+      await UserRepository.update(user.id, {
+        name: profile.name,
+        phone: profile.phone,
+        birth_date: profile.birthdate,
+        city: profile.city,
+        state: profile.state
+      });
+
+      await PatientRepository.update(user.patientId, {
+        current_weight: parseFloat(profile.weight) || 0,
+        height: parseFloat(profile.height) || 0,
+        goal: profile.goal
+      });
+
+      await updateProfile();
+      showToast('Perfil atualizado com sucesso!', 'success');
+      setIsEditing(false);
+      loadProfile();
+    } catch (error) {
+      showToast('Erro ao salvar perfil', 'error');
+    }
   };
 
   const calculateAge = (birthdate: string) => {

@@ -122,6 +122,7 @@
   cursor: pointer;
   transition: all 0.3s ease;
   backdrop-filter: blur(10px);
+  z-index: 10;
 }
 
 .favorite-btn:hover {
@@ -143,21 +144,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  pointer-events: none;
   transition: all 0.3s ease;
   color: #8B5CF6;
   opacity: 0;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .video-card:hover .play-btn {
   opacity: 1;
-  transform: scale(1.1);
-}
-
-.play-btn:hover {
-  background: white;
-  transform: scale(1.2) !important;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+  transform: translate(-50%, -50%) scale(1.1);
 }
 
 /* Video Content */

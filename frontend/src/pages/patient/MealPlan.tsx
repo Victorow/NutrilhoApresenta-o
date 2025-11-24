@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Calendar, Clock, TrendingUp, ArrowLeft } from 'lucide-react';
 import Button from '../../components/Button';
+import { useAuth } from '../../contexts/AuthContext';
+import { PatientRepository, MealPlanRepository, MealRepository, MealFoodRepository, FoodRepository } from '../../database';
 import './MealPlan.css';
 
 interface Food {
@@ -23,78 +25,173 @@ interface Meal {
 
 export default function MealPlan() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [meals, setMeals] = useState<Meal[]>([
-    {
-      id: '1',
-      name: 'Café da Manhã',
-      time: '08:00',
-      isExpanded: true,
-      foods: [
-        { name: 'Aveia em flocos', quantity: '50g', calories: 185, protein: 7, carbs: 33, fats: 3.5 },
-        { name: 'Leite desnatado', quantity: '200ml', calories: 70, protein: 7, carbs: 10, fats: 0.4 },
-        { name: 'Banana', quantity: '1 unidade média', calories: 105, protein: 1.3, carbs: 27, fats: 0.4 },
-        { name: 'Mel', quantity: '1 colher de sopa', calories: 64, protein: 0.1, carbs: 17, fats: 0 },
-      ]
-    },
-    {
-      id: '2',
-      name: 'Lanche da Manhã',
-      time: '10:30',
-      isExpanded: false,
-      foods: [
-        { name: 'Iogurte natural', quantity: '150g', calories: 90, protein: 5, carbs: 7, fats: 4.5 },
-        { name: 'Castanha de caju', quantity: '30g', calories: 165, protein: 5, carbs: 9, fats: 13 },
-      ]
-    },
-    {
-      id: '3',
-      name: 'Almoço',
-      time: '12:30',
-      isExpanded: false,
-      foods: [
-        { name: 'Arroz integral', quantity: '4 colheres de sopa', calories: 124, protein: 2.6, carbs: 26, fats: 1 },
-        { name: 'Feijão preto', quantity: '2 conchas', calories: 154, protein: 9, carbs: 26, fats: 0.5 },
-        { name: 'Peito de frango grelhado', quantity: '120g', calories: 198, protein: 36, carbs: 0, fats: 4.8 },
-        { name: 'Brócolis cozido', quantity: '100g', calories: 35, protein: 2.4, carbs: 7, fats: 0.4 },
-        { name: 'Salada verde', quantity: '1 prato', calories: 25, protein: 1, carbs: 5, fats: 0.2 },
-        { name: 'Azeite extra virgem', quantity: '1 colher de sopa', calories: 119, protein: 0, carbs: 0, fats: 13.5 },
-      ]
-    },
-    {
-      id: '4',
-      name: 'Lanche da Tarde',
-      time: '16:00',
-      isExpanded: false,
-      foods: [
-        { name: 'Pão integral', quantity: '2 fatias', calories: 138, protein: 6, carbs: 26, fats: 1.8 },
-        { name: 'Pasta de amendoim', quantity: '1 colher de sopa', calories: 94, protein: 4, carbs: 3.5, fats: 8 },
-        { name: 'Maçã', quantity: '1 unidade', calories: 95, protein: 0.5, carbs: 25, fats: 0.3 },
-      ]
-    },
-    {
-      id: '5',
-      name: 'Jantar',
-      time: '19:30',
-      isExpanded: false,
-      foods: [
-        { name: 'Batata doce', quantity: '150g', calories: 129, protein: 2.3, carbs: 30, fats: 0.2 },
-        { name: 'Salmão grelhado', quantity: '150g', calories: 280, protein: 33, carbs: 0, fats: 16 },
-        { name: 'Aspargos', quantity: '100g', calories: 20, protein: 2.2, carbs: 4, fats: 0.2 },
-        { name: 'Salada mista', quantity: '1 prato', calories: 30, protein: 1.5, carbs: 6, fats: 0.3 },
-      ]
-    },
-    {
-      id: '6',
-      name: 'Ceia',
-      time: '21:30',
-      isExpanded: false,
-      foods: [
-        { name: 'Chá de camomila', quantity: '1 xícara', calories: 2, protein: 0, carbs: 0.5, fats: 0 },
-        { name: 'Biscoito integral', quantity: '3 unidades', calories: 90, protein: 2, carbs: 15, fats: 2.5 },
-      ]
-    },
-  ]);
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [planName, setPlanName] = useState('Plano Alimentar');
+  const [dailyGoals, setDailyGoals] = useState({
+    calories: 2000,
+    protein: 150,
+    carbs: 250,
+    fats: 67
+  });
+
+  useEffect(() => {
+    if (user?.id) {
+      loadMealPlan();
+    }
+  }, [user]);
+
+  const loadMealPlan = () => {
+    try {
+      setLoading(true);
+      const patient = PatientRepository.findByUserId(user!.id);
+      console.log('Paciente encontrado:', patient);
+      
+      if (patient) {
+        // Buscar planos ativos - retorna array
+        const activePlans = MealPlanRepository.findActive(patient.id);
+        console.log('Planos ativos encontrados:', activePlans);
+        
+        if (activePlans && activePlans.length > 0) {
+          // Pegar o primeiro plano ativo (mais recente)
+          const activePlan = activePlans[0];
+          
+          setPlanName(activePlan.name || 'Plano Alimentar');
+          
+          // Definir metas diárias do plano
+          const targetCalories = activePlan.target_calories || activePlan.total_calories || 2000;
+          if (targetCalories) {
+            setDailyGoals({
+              calories: targetCalories,
+              protein: Math.round(targetCalories * 0.3 / 4), // 30% de proteínas
+              carbs: Math.round(targetCalories * 0.5 / 4), // 50% de carboidratos
+              fats: Math.round(targetCalories * 0.2 / 9) // 20% de gorduras
+            });
+          }
+          
+          // Buscar refeições do plano
+          console.log('Buscando refeições para o plano ID:', activePlan.id);
+          const dbMeals = MealRepository.findByMealPlanId(activePlan.id);
+          console.log('Refeições encontradas:', dbMeals);
+          console.log('Quantidade de refeições:', dbMeals ? dbMeals.length : 0);
+          
+          // Se não encontrou refeições, verificar se o problema é o ID
+          if (!dbMeals || dbMeals.length === 0) {
+            console.warn(`⚠️ Nenhuma refeição encontrada para o plano ${activePlan.id}`);
+            console.log('Detalhes do plano:', {
+              id: activePlan.id,
+              name: activePlan.name,
+              patient_id: activePlan.patient_id
+            });
+          }
+          
+          // Mapear refeições e seus alimentos
+          const mappedMeals: Meal[] = (dbMeals || []).map(meal => {
+            // Usar findByMealIdWithFoodDetails que já traz os dados do alimento
+            const mealFoods = MealFoodRepository.findByMealIdWithFoodDetails(meal.id);
+            
+            const foods: Food[] = mealFoods.map(mf => {
+              // Os dados do alimento já vêm no join, mas pode buscar também
+              const food = FoodRepository.findById(mf.food_id);
+              const foodData = food || {
+                name: mf.name || 'Alimento',
+                calories: mf.calories || 0,
+                protein: mf.protein || 0,
+                carbs: mf.carbs || 0,
+                fats: mf.fats || 0
+              };
+              
+              const quantity = mf.quantity || 1;
+              
+              return {
+                name: foodData.name || mf.name || 'Alimento',
+                quantity: `${quantity}${mf.unit || 'g'}`,
+                calories: (foodData.calories || 0) * quantity,
+                protein: (foodData.protein || 0) * quantity,
+                carbs: (foodData.carbs || 0) * quantity,
+                fats: (foodData.fats || 0) * quantity
+              };
+            });
+            
+            console.log(`Refeição ${meal.name}: ${foods.length} alimentos mapeados`);
+            
+            return {
+              id: meal.id,
+              name: meal.name || 'Refeição',
+              time: meal.time || '00:00',
+              foods,
+              isExpanded: false
+            };
+          });
+          
+          console.log('Refeições mapeadas:', mappedMeals);
+          setMeals(mappedMeals);
+        } else {
+          // Se não tem plano ativo, tentar buscar qualquer plano
+          console.log('Nenhum plano ativo encontrado, buscando todos os planos...');
+          const allPlans = MealPlanRepository.findByPatientId(patient.id);
+          console.log('Todos os planos encontrados:', allPlans);
+          if (allPlans && allPlans.length > 0) {
+            const latestPlan = allPlans[0]; // Mais recente
+            
+            setPlanName(latestPlan.name || 'Plano Alimentar');
+            
+            const targetCalories = latestPlan.target_calories || latestPlan.total_calories || 2000;
+            setDailyGoals({
+              calories: targetCalories,
+              protein: Math.round(targetCalories * 0.3 / 4),
+              carbs: Math.round(targetCalories * 0.5 / 4),
+              fats: Math.round(targetCalories * 0.2 / 9)
+            });
+            
+            const dbMeals = MealRepository.findByMealPlanId(latestPlan.id);
+            const mappedMeals: Meal[] = dbMeals.map(meal => {
+              const mealFoods = MealFoodRepository.findByMealIdWithFoodDetails(meal.id);
+              
+              const foods: Food[] = mealFoods.map(mf => {
+                const food = FoodRepository.findById(mf.food_id);
+                const foodData = food || {
+                  name: mf.name || 'Alimento',
+                  calories: mf.calories || 0,
+                  protein: mf.protein || 0,
+                  carbs: mf.carbs || 0,
+                  fats: mf.fats || 0
+                };
+                
+                return {
+                  name: foodData.name || mf.name || 'Alimento',
+                  quantity: `${mf.quantity}${mf.unit || 'g'}`,
+                  calories: (foodData.calories || 0) * (mf.quantity || 0),
+                  protein: (foodData.protein || 0) * (mf.quantity || 0),
+                  carbs: (foodData.carbs || 0) * (mf.quantity || 0),
+                  fats: (foodData.fats || 0) * (mf.quantity || 0)
+                };
+              });
+              
+              return {
+                id: meal.id,
+                name: meal.name || 'Refeição',
+                time: meal.time || '00:00',
+                foods,
+                isExpanded: false
+              };
+            });
+            
+            setMeals(mappedMeals);
+          } else {
+            setMeals([]);
+          }
+        }
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error('Erro ao carregar plano alimentar:', error);
+      setMeals([]);
+      setLoading(false);
+    }
+  };
 
   const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   
@@ -239,21 +336,44 @@ export default function MealPlan() {
         </div>
 
         <div className="meals-list">
-          {meals.map(meal => {
-            const mealTotals = meal.foods.reduce(
-              (acc, food) => ({
-                calories: acc.calories + food.calories,
-                protein: acc.protein + food.protein,
-                carbs: acc.carbs + food.carbs,
-                fats: acc.fats + food.fats,
-              }),
-              { calories: 0, protein: 0, carbs: 0, fats: 0 }
-            );
+          {loading ? (
+            <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
+              <p>Carregando plano alimentar...</p>
+            </div>
+          ) : meals.length === 0 ? (
+            <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
+              <div style={{ fontSize: '48px', marginBottom: '16px' }}>🍽️</div>
+              <h3 style={{ marginBottom: '8px' }}>
+                {planName && planName !== 'Plano Alimentar' 
+                  ? `Plano "${planName}" sem refeições`
+                  : 'Nenhuma refeição encontrada'
+                }
+              </h3>
+              <p style={{ color: '#64748B' }}>
+                {planName && planName !== 'Plano Alimentar' 
+                  ? `O plano existe mas ainda não possui refeições cadastradas.`
+                  : 'Seu plano alimentar ainda não possui refeições cadastradas.'
+                }
+                <br />
+                Entre em contato com seu nutricionista para mais informações.
+              </p>
+            </div>
+          ) : (
+            meals.map(meal => {
+              const mealTotals = meal.foods.reduce(
+                (acc, food) => ({
+                  calories: acc.calories + food.calories,
+                  protein: acc.protein + food.protein,
+                  carbs: acc.carbs + food.carbs,
+                  fats: acc.fats + food.fats,
+                }),
+                { calories: 0, protein: 0, carbs: 0, fats: 0 }
+              );
 
-            return (
-              <div key={meal.id} className={`meal-item card ${meal.isExpanded ? 'expanded' : ''}`}>
-                <div className="meal-header-row" onClick={() => toggleMeal(meal.id)}>
-                  <div className="meal-info">
+              return (
+                <div key={meal.id} className={`meal-item card ${meal.isExpanded ? 'expanded' : ''}`}>
+                  <div className="meal-header-row" onClick={() => toggleMeal(meal.id)}>
+                    <div className="meal-info">
                     <h3>{meal.name}</h3>
                     <div className="meal-time">
                       <Clock size={16} />
@@ -316,7 +436,8 @@ export default function MealPlan() {
                 )}
               </div>
             );
-          })}
+          })
+        )}
         </div>
 
         <div className="daily-goals card">
@@ -328,12 +449,12 @@ export default function MealPlan() {
             <div className="goal-item">
               <div className="goal-info">
                 <span className="goal-label">Meta de Calorias</span>
-                <span className="goal-values">{totals.totalCalories.toFixed(0)} / 2000 kcal</span>
+                <span className="goal-values">{totals.totalCalories.toFixed(0)} / {dailyGoals.calories} kcal</span>
               </div>
               <div className="goal-bar">
                 <div 
                   className="goal-progress" 
-                  style={{ width: `${Math.min((totals.totalCalories / 2000) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((totals.totalCalories / dailyGoals.calories) * 100, 100)}%` }}
                 />
               </div>
             </div>
@@ -341,12 +462,12 @@ export default function MealPlan() {
             <div className="goal-item">
               <div className="goal-info">
                 <span className="goal-label">Meta de Proteínas</span>
-                <span className="goal-values">{totals.totalProtein.toFixed(1)} / 150g</span>
+                <span className="goal-values">{totals.totalProtein.toFixed(1)} / {dailyGoals.protein}g</span>
               </div>
               <div className="goal-bar">
                 <div 
                   className="goal-progress protein" 
-                  style={{ width: `${Math.min((totals.totalProtein / 150) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((totals.totalProtein / dailyGoals.protein) * 100, 100)}%` }}
                 />
               </div>
             </div>
@@ -354,12 +475,12 @@ export default function MealPlan() {
             <div className="goal-item">
               <div className="goal-info">
                 <span className="goal-label">Meta de Carboidratos</span>
-                <span className="goal-values">{totals.totalCarbs.toFixed(1)} / 250g</span>
+                <span className="goal-values">{totals.totalCarbs.toFixed(1)} / {dailyGoals.carbs}g</span>
               </div>
               <div className="goal-bar">
                 <div 
                   className="goal-progress carbs" 
-                  style={{ width: `${Math.min((totals.totalCarbs / 250) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((totals.totalCarbs / dailyGoals.carbs) * 100, 100)}%` }}
                 />
               </div>
             </div>
@@ -367,12 +488,12 @@ export default function MealPlan() {
             <div className="goal-item">
               <div className="goal-info">
                 <span className="goal-label">Meta de Gorduras</span>
-                <span className="goal-values">{totals.totalFats.toFixed(1)} / 67g</span>
+                <span className="goal-values">{totals.totalFats.toFixed(1)} / {dailyGoals.fats}g</span>
               </div>
               <div className="goal-bar">
                 <div 
                   className="goal-progress fats" 
-                  style={{ width: `${Math.min((totals.totalFats / 67) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((totals.totalFats / dailyGoals.fats) * 100, 100)}%` }}
                 />
               </div>
             </div>

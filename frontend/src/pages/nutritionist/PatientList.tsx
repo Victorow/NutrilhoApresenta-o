@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Users, ArrowLeft, Home, Eye, Calendar, TrendingUp, Filter, Plus, X, Mail, Phone, Target, Weight } from 'lucide-react';
+import { Search, Users, ArrowLeft, Home, Eye, Calendar, TrendingUp, Filter, Plus, X, Mail, Phone, Target, Weight, UserPlus } from 'lucide-react';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
+import { PatientRepository, UserRepository, NutritionistRepository, PatientRequestRepository } from '../../database';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../hooks/useToast';
 import './PatientList.css';
 
 interface Patient {
@@ -22,9 +25,13 @@ interface Patient {
 
 export default function PatientList() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [showModal, setShowModal] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const [newPatient, setNewPatient] = useState({
     name: '',
     email: '',
@@ -36,119 +43,61 @@ export default function PatientList() {
     observations: ''
   });
 
-  const patients: Patient[] = [
-    {
-      id: '1',
-      name: 'Maria Oliveira',
-      email: 'maria.oliveira@email.com',
-      avatar: 'MO',
-      age: 32,
-      status: 'active',
-      goal: 'Perder peso',
-      currentWeight: 73.2,
-      targetWeight: 68.0,
-      lastConsultation: '20/11/2025',
-      nextConsultation: '04/12/2025',
-      progress: 65
-    },
-    {
-      id: '2',
-      name: 'João Silva',
-      email: 'joao.silva@email.com',
-      avatar: 'JS',
-      age: 28,
-      status: 'active',
-      goal: 'Ganhar massa muscular',
-      currentWeight: 75.5,
-      targetWeight: 82.0,
-      lastConsultation: '18/11/2025',
-      nextConsultation: '02/12/2025',
-      progress: 45
-    },
-    {
-      id: '3',
-      name: 'Ana Costa',
-      email: 'ana.costa@email.com',
-      avatar: 'AC',
-      age: 45,
-      status: 'active',
-      goal: 'Controle de diabetes',
-      currentWeight: 68.0,
-      targetWeight: 65.0,
-      lastConsultation: '22/11/2025',
-      nextConsultation: '06/12/2025',
-      progress: 80
-    },
-    {
-      id: '4',
-      name: 'Pedro Mendes',
-      email: 'pedro.mendes@email.com',
-      avatar: 'PM',
-      age: 35,
-      status: 'active',
-      goal: 'Perder peso',
-      currentWeight: 92.8,
-      targetWeight: 85.0,
-      lastConsultation: '15/11/2025',
-      nextConsultation: '29/11/2025',
-      progress: 35
-    },
-    {
-      id: '5',
-      name: 'Carla Souza',
-      email: 'carla.souza@email.com',
-      avatar: 'CS',
-      age: 29,
-      status: 'active',
-      goal: 'Reeducação alimentar',
-      currentWeight: 62.5,
-      targetWeight: 60.0,
-      lastConsultation: '21/11/2025',
-      nextConsultation: '05/12/2025',
-      progress: 55
-    },
-    {
-      id: '6',
-      name: 'Lucas Ferreira',
-      email: 'lucas.ferreira@email.com',
-      avatar: 'LF',
-      age: 41,
-      status: 'inactive',
-      goal: 'Perder peso',
-      currentWeight: 88.0,
-      targetWeight: 78.0,
-      lastConsultation: '05/10/2025',
-      progress: 20
-    },
-    {
-      id: '7',
-      name: 'Juliana Santos',
-      email: 'juliana.santos@email.com',
-      avatar: 'JS',
-      age: 26,
-      status: 'active',
-      goal: 'Ganhar peso',
-      currentWeight: 52.0,
-      targetWeight: 58.0,
-      lastConsultation: '19/11/2025',
-      nextConsultation: '03/12/2025',
-      progress: 40
-    },
-    {
-      id: '8',
-      name: 'Roberto Lima',
-      email: 'roberto.lima@email.com',
-      avatar: 'RL',
-      age: 38,
-      status: 'active',
-      goal: 'Hipertrofia',
-      currentWeight: 78.5,
-      targetWeight: 85.0,
-      lastConsultation: '17/11/2025',
-      nextConsultation: '01/12/2025',
-      progress: 50
+  // Carregar pacientes do banco
+  useEffect(() => {
+    if (user?.id) {
+      loadPatients();
+      loadPendingRequests();
     }
-  ];
+  }, [user]);
+
+  const loadPatients = () => {
+    try {
+      // Primeiro buscar o nutricionista pelo user_id
+      const nutritionist = NutritionistRepository.findByUserId(user!.id);
+      if (!nutritionist) {
+        console.error('Nutricionista não encontrado para o usuário:', user!.id);
+        setPatients([]);
+        return;
+      }
+      
+      // Depois buscar os pacientes usando o nutritionist_id
+      const dbPatients = PatientRepository.findByNutritionistId(nutritionist.id);
+      console.log('Pacientes encontrados:', dbPatients.length, 'para nutricionista:', nutritionist.id);
+      const mappedPatients: Patient[] = dbPatients.map(p => {
+        const userData = UserRepository.findById(p.user_id);
+        return {
+          id: p.id,
+          name: userData?.name || 'Sem nome',
+          email: userData?.email || '',
+          avatar: userData?.name.split(' ').map((n: string) => n[0]).join('').toUpperCase() || 'XX',
+          age: p.age || 0,
+          status: 'active' as const,
+          goal: p.goal || 'Melhorar saúde',
+          currentWeight: p.current_weight || 0,
+          targetWeight: p.target_weight || 0,
+          lastConsultation: new Date().toLocaleDateString('pt-BR'),
+          progress: p.progress_percentage || 0
+        };
+      });
+      setPatients(mappedPatients);
+    } catch (error) {
+      showToast('Erro ao carregar pacientes', 'error');
+    }
+  };
+
+  const loadPendingRequests = () => {
+    try {
+      const nutritionist = NutritionistRepository.findByUserId(user!.id);
+      if (nutritionist) {
+        const requests = PatientRequestRepository.findByNutritionistId(nutritionist.id);
+        const pendingCount = requests.filter(r => r.status === 'PENDING').length;
+        setPendingRequestsCount(pendingCount);
+      }
+    } catch (error) {
+      // Silenciar erro
+    }
+  };
 
   const filteredPatients = patients.filter(patient => {
     const matchesSearch = 
@@ -167,19 +116,50 @@ export default function PatientList() {
 
   const handleSubmitPatient = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Novo paciente:', newPatient);
-    alert('Paciente cadastrado com sucesso!');
-    setShowModal(false);
-    setNewPatient({
-      name: '',
-      email: '',
-      phone: '',
-      age: '',
-      goal: 'Perder peso',
-      currentWeight: '',
-      targetWeight: '',
-      observations: ''
-    });
+    
+    try {
+      // 1. Criar usuário
+      const userId = UserRepository.create({
+        name: newPatient.name,
+        email: newPatient.email,
+        password: '123456', // Senha padrão - paciente deve alterar
+        role: 'PATIENT',
+        status: 'APPROVED',
+        phone: newPatient.phone,
+        email_verified: 0
+      });
+
+      // 2. Criar perfil de paciente vinculado ao nutricionista
+      PatientRepository.create({
+        user_id: userId,
+        nutritionist_id: user!.id,
+        age: parseInt(newPatient.age) || 0,
+        gender: 'OTHER',
+        current_weight: parseFloat(newPatient.currentWeight) || 0,
+        target_weight: parseFloat(newPatient.targetWeight) || 0,
+        height: 0,
+        goal: newPatient.goal,
+        activity_level: 'MODERATE',
+        progress_percentage: 0,
+        observations: newPatient.observations
+      });
+
+      showToast('Paciente cadastrado com sucesso! Senha padrão: 123456', 'success');
+      loadPatients(); // Recarregar lista
+      setShowModal(false);
+      setNewPatient({
+        name: '',
+        email: '',
+        phone: '',
+        age: '',
+        goal: 'Perder peso',
+        currentWeight: '',
+        targetWeight: '',
+        observations: ''
+      });
+    } catch (error) {
+      showToast('Erro ao cadastrar paciente', 'error');
+    }
   };
 
   return (
@@ -194,11 +174,15 @@ export default function PatientList() {
             <Button variant="primary" onClick={() => setShowModal(true)} icon={<Plus size={18} />}>
               Novo Paciente
             </Button>
+            <Button 
+              variant={pendingRequestsCount > 0 ? "secondary" : "outline"}
+              onClick={() => navigate('/nutricionista/solicitacoes')} 
+              icon={<UserPlus size={18} />}
+            >
+              Solicitações {pendingRequestsCount > 0 && `(${pendingRequestsCount})`}
+            </Button>
             <Button variant="outline" onClick={() => navigate(-1)} icon={<ArrowLeft size={18} />}>
               Voltar
-            </Button>
-            <Button variant="outline" onClick={() => navigate('/home')} icon={<Home size={18} />}>
-              Home
             </Button>
           </div>
         </div>

@@ -1,76 +1,167 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Calendar, TrendingUp, Apple, Coffee, Utensils, Moon, Scale, Plus, Ruler, ArrowLeft } from 'lucide-react'
+import { Calendar, TrendingUp, Apple, Coffee, Utensils, Moon, Scale, Plus, Ruler, ArrowLeft, Clock } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import Header from '../../components/Header'
 import Button from '../../components/Button'
 import { useAuth } from '../../contexts/AuthContext'
+import { PatientRepository, ProgressRecordRepository, MealPlanRepository, MealRepository, MealFoodRepository } from '../../database'
+import { useToast } from '../../hooks/useToast'
 import './Dashboard.css'
 
 export default function PatientDashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [weight, setWeight] = useState('')
   const [measurements, setMeasurements] = useState({
     waist: '',
     hip: '',
     arm: ''
   })
+  const [weightData, setWeightData] = useState<any[]>([])
+  const [todayMeals, setTodayMeals] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [currentWeight, setCurrentWeight] = useState<number | null>(null)
+  const [targetWeight, setTargetWeight] = useState<number | null>(null)
+  const [weightDiff, setWeightDiff] = useState<number>(0)
+  const [lastMeasurement, setLastMeasurement] = useState<any>(null)
 
-  const weightData = [
-    { date: '01/11', weight: 75 },
-    { date: '05/11', weight: 74.5 },
-    { date: '10/11', weight: 74 },
-    { date: '15/11', weight: 73.5 },
-    { date: '20/11', weight: 73 },
-    { date: '23/11', weight: 72.5 },
-  ]
+  useEffect(() => {
+    if (user?.id) {
+      loadDashboardData()
+    }
+  }, [user])
 
-  const todayMeals = [
-    {
-      icon: Coffee,
-      name: 'Café da Manhã',
-      time: '07:00 - 09:00',
-      items: ['Pão integral', 'Ovo mexido', 'Frutas'],
-      calories: 350,
-      completed: true
-    },
-    {
-      icon: Apple,
-      name: 'Lanche da Manhã',
-      time: '10:00 - 11:00',
-      items: ['Iogurte natural', 'Granola'],
-      calories: 150,
-      completed: true
-    },
-    {
-      icon: Utensils,
-      name: 'Almoço',
-      time: '12:00 - 14:00',
-      items: ['Arroz integral', 'Frango grelhado', 'Salada'],
-      calories: 550,
-      completed: false
-    },
-    {
-      icon: Moon,
-      name: 'Jantar',
-      time: '19:00 - 21:00',
-      items: ['Sopa de legumes', 'Pão integral'],
-      calories: 400,
-      completed: false
-    },
-  ]
+  const getMealIcon = (mealType: string) => {
+    const icons: Record<string, any> = {
+      'BREAKFAST': Coffee,
+      'MORNING_SNACK': Apple,
+      'LUNCH': Utensils,
+      'AFTERNOON_SNACK': Apple,
+      'DINNER': Moon,
+      'SUPPER': Moon
+    }
+    return icons[mealType] || Utensils
+  }
+
+  const loadDashboardData = () => {
+    try {
+      setLoading(true)
+      const patient = PatientRepository.findByUserId(user!.id)
+      if (patient) {
+        // Definir peso alvo e atual
+        setTargetWeight(patient.target_weight || null)
+        setCurrentWeight(patient.current_weight || null)
+        
+        // Carregar dados de progresso
+        const records = ProgressRecordRepository.findByPatientId(patient.id)
+          .filter(r => r.weight !== null && r.weight !== undefined)
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        
+        const chartData = records.slice(-10).map(r => ({
+          date: new Date(r.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
+          weight: r.weight || 0
+        }))
+        setWeightData(chartData)
+
+        // Calcular diferença de peso (peso perdido = peso inicial - peso atual)
+        if (records.length > 0) {
+          const firstWeight = records[0].weight
+          const latestWeight = records[records.length - 1].weight
+          if (latestWeight && firstWeight) {
+            // Peso perdido: se o primeiro peso > último, significa que perdeu peso (valor positivo)
+            // Se primeiro peso < último, significa que ganhou peso (valor negativo)
+            setWeightDiff(firstWeight - latestWeight)
+            setCurrentWeight(latestWeight)
+          }
+        } else if (patient.current_weight) {
+          // Se não há registros, usar o current_weight como peso atual
+          setCurrentWeight(patient.current_weight)
+          setWeightDiff(0)
+        }
+
+        // Carregar plano alimentar ativo
+        const mealPlans = MealPlanRepository.findByPatientId(patient.id)
+        const activePlan = mealPlans.find(p => p.status === 'ACTIVE')
+        
+        if (activePlan) {
+          const meals = MealRepository.findByMealPlanId(activePlan.id)
+          const today = new Date().getDay() // 0 = domingo, 1 = segunda, etc
+          const todaysMeals = meals
+            .filter(m => m.day_of_week === null || m.day_of_week === today)
+            .map(meal => {
+              const foods = MealFoodRepository.findByMealId(meal.id)
+              return {
+                icon: getMealIcon(meal.meal_type || 'MEAL'),
+                name: meal.name || 'Refeição',
+                time: meal.time || '',
+                items: foods.map((f: any) => f.food_name || 'Alimento').slice(0, 3),
+                calories: meal.total_calories || 0,
+                completed: false
+              }
+            })
+          setTodayMeals(todaysMeals)
+        } else {
+          setTodayMeals([])
+        }
+
+        // Carregar última medição com medidas corporais
+        const recordsWithMeasures = records.filter(r => r.waist || r.hip || r.arm)
+        if (recordsWithMeasures.length > 0) {
+          const latest = recordsWithMeasures[recordsWithMeasures.length - 1]
+          setLastMeasurement(latest)
+        }
+
+      }
+      setLoading(false)
+    } catch (error) {
+      showToast('Erro ao carregar dashboard', 'error')
+      setLoading(false)
+    }
+  }
 
   const handleWeightSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Novo peso:', weight)
-    setWeight('')
+    try {
+      const patient = PatientRepository.findByUserId(user!.id)
+      if (patient) {
+        ProgressRecordRepository.create({
+          patient_id: patient.id,
+          date: new Date().toISOString().split('T')[0],
+          weight: parseFloat(weight)
+        });
+        showToast('Peso registrado com sucesso!', 'success');
+        loadDashboardData();
+        setWeight('');
+      }
+    } catch (error) {
+      showToast('Erro ao salvar peso', 'error')
+    }
   }
 
   const handleMeasurementsSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Novas medidas:', measurements)
-    setMeasurements({ waist: '', hip: '', arm: '' })
+    try {
+      const patient = PatientRepository.findByUserId(user!.id)
+      if (patient) {
+        const waistValue = measurements.waist ? parseFloat(measurements.waist) : undefined;
+        const hipValue = measurements.hip ? parseFloat(measurements.hip) : undefined;
+        const armValue = measurements.arm ? parseFloat(measurements.arm) : undefined;
+        
+        ProgressRecordRepository.create({
+          patient_id: patient.id,
+          date: new Date().toISOString().split('T')[0],
+          waist: waistValue,
+          hip: hipValue,
+          arm: armValue
+        });
+        showToast('Medidas registradas com sucesso!', 'success');
+        setMeasurements({ waist: '', hip: '', arm: '' });
+      }
+    } catch (error) {
+      showToast('Erro ao salvar medidas', 'error')
+    }
   }
 
   return (
@@ -89,7 +180,7 @@ export default function PatientDashboard() {
               </Button>
               <div className="dashboard-date">
                 <Calendar size={20} />
-                <span>23 de novembro de 2025</span>
+                <span>{new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
               </div>
             </div>
           </div>
@@ -121,7 +212,7 @@ export default function PatientDashboard() {
                         )}
                       </div>
                       <ul className="meal-items">
-                        {meal.items.map((item, i) => (
+                        {meal.items.map((item: string, i: number) => (
                           <li key={i}>{item}</li>
                         ))}
                       </ul>
@@ -159,15 +250,11 @@ export default function PatientDashboard() {
               <div className="weight-info">
                 <div className="weight-stat">
                   <span className="label">Peso Atual</span>
-                  <span className="value">72.5 kg</span>
+                  <span className="value">{currentWeight ? `${currentWeight.toFixed(1)} kg` : '--'}</span>
                 </div>
                 <div className="weight-stat">
                   <span className="label">Meta</span>
-                  <span className="value">70 kg</span>
-                </div>
-                <div className="weight-stat success">
-                  <TrendingUp size={18} />
-                  <span className="value">-2.5 kg</span>
+                  <span className="value">{targetWeight ? `${targetWeight.toFixed(1)} kg` : '--'}</span>
                 </div>
               </div>
             </div>
@@ -227,50 +314,40 @@ export default function PatientDashboard() {
               <div className="weight-info">
                 <div className="weight-stat">
                   <span className="label">Última Medição</span>
-                  <span className="value">20/11</span>
+                  <span className="value">
+                    {lastMeasurement?.date 
+                      ? new Date(lastMeasurement.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+                      : '--'}
+                  </span>
                 </div>
                 <div className="weight-stat">
                   <span className="label">Cintura</span>
-                  <span className="value">82 cm</span>
+                  <span className="value">{lastMeasurement?.waist ? `${lastMeasurement.waist} cm` : '--'}</span>
                 </div>
                 <div className="weight-stat">
                   <span className="label">Quadril</span>
-                  <span className="value">97 cm</span>
+                  <span className="value">{lastMeasurement?.hip ? `${lastMeasurement.hip} cm` : '--'}</span>
                 </div>
               </div>
             </div>
 
             {/* Próxima Consulta */}
-            <div className="dashboard-card">
-              <div className="card-header">
-                <Calendar size={20} />
-                <h3>Próxima Consulta</h3>
-              </div>
-              <div className="consultation-card">
-                <div className="consultation-date">
-                  <div className="date-circle">
-                    <span className="day">28</span>
-                    <span className="month">NOV</span>
-                  </div>
-                  <div className="date-info">
-                    <h4>Consulta de Acompanhamento</h4>
-                    <p>Terça-feira, 10:00</p>
-                  </div>
+            <div className="dashboard-card next-consultation-card">
+              <h3>Próxima Consulta</h3>
+              <div className="next-consultation-info">
+                <div className="date-circle">
+                  <span className="day">25</span>
+                  <span className="month">NOV</span>
                 </div>
-                <div className="nutritionist-info">
-                  <img 
-                    src="https://ui-avatars.com/api/?name=Dra+Maria&background=9B7EBD&color=fff"
-                    alt="Nutricionista"
-                  />
-                  <div>
-                    <strong>Dra. Maria Santos</strong>
-                    <span>CRN: 12345/SP</span>
-                  </div>
+                <div className="consultation-details">
+                  <h4>Consulta de Acompanhamento</h4>
+                  <p><Clock size={16} /> 14:00 - 15:00</p>
+                  <p>Videoconferência</p>
                 </div>
-                <Link to="/paciente/nutricionista">
-                  <Button variant="outline" fullWidth>Ver Detalhes</Button>
-                </Link>
               </div>
+              <Link to="/paciente/nutricionista">
+                <Button variant="outline" fullWidth>Ver Detalhes</Button>
+              </Link>
             </div>
 
             {/* Gráfico de Evolução */}

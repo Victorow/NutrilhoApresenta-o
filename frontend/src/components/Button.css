@@ -99,6 +99,18 @@
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
 }
 
+/* Success */
+.btn-success {
+  background: var(--success, #16a34a);
+  color: white;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+}
+
+.btn-success:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
+}
+
 /* Full width */
 .btn-full-width {
   width: 100%;

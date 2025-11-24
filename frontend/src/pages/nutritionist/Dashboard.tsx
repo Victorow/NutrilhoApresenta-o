@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Users, TrendingUp, AlertCircle, Eye, Search, Plus, ArrowLeft } from 'lucide-react'
 import Header from '../../components/Header'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
+import { useAuth } from '../../contexts/AuthContext'
+import { PatientRepository, UserRepository, MealPlanRepository, ConsultationRepository, NutritionistRepository } from '../../database'
 import './NutritionistDashboard.css'
 
 interface Patient {
@@ -18,64 +20,72 @@ interface Patient {
 
 export default function NutritionistDashboard() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [searchTerm, setSearchTerm] = useState('')
+  const [patients, setPatients] = useState<Patient[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const patients: Patient[] = [
-    {
-      id: '1',
-      name: 'Maria Silva',
-      avatar: 'M',
-      goal: 'Perda de peso',
-      lastConsultation: '14/11/2025',
-      status: 'novo',
-      statusText: '➜ Novo peso registrado'
-    },
-    {
-      id: '2',
-      name: 'João Santos',
-      avatar: 'J',
-      goal: 'Ganho de massa muscular',
-      lastConsultation: '19/10/2025',
-      status: 'alerta',
-      statusText: '⚠ Sem acompanhamento há 31 dias'
-    },
-    {
-      id: '3',
-      name: 'Ana Oliveira',
-      avatar: 'A',
-      goal: 'Manutenção',
-      lastConsultation: '17/11/2025',
-      status: 'novo',
-      statusText: '➜ Novo peso registrado'
-    },
-    {
-      id: '4',
-      name: 'Pedro Costa',
-      avatar: 'P',
-      goal: 'Reeducação alimentar',
-      lastConsultation: '09/11/2025',
-      status: 'ok',
-      statusText: 'Em dia'
-    },
-    {
-      id: '5',
-      name: 'Carla Ferreira',
-      avatar: 'C',
-      goal: 'Perda de peso',
-      lastConsultation: '14/09/2025',
-      status: 'alerta',
-      statusText: '⚠ Sem acompanhamento há 66 dias'
-    },
-    {
-      id: '6',
-      name: 'Lucas Almeida',
-      avatar: 'L',
-      goal: 'Ganho de massa muscular',
-      lastConsultation: '15/11/2025',
-      status: 'novo',
-      statusText: '➜ Novo peso registrado'
-    },
-  ]
+  useEffect(() => {
+    if (user?.id) {
+      loadDashboardData()
+    }
+  }, [user])
+
+  const loadDashboardData = () => {
+    try {
+      setLoading(true)
+      // Primeiro buscar o nutricionista pelo user_id
+      const nutritionist = NutritionistRepository.findByUserId(user!.id)
+      console.log('Buscando nutricionista para user_id:', user!.id)
+      console.log('Nutricionista encontrado:', nutritionist)
+      
+      if (!nutritionist) {
+        console.error('❌ Nutricionista não encontrado para o usuário:', user!.id)
+        console.log('Todos os nutricionistas:', NutritionistRepository.findAll())
+        setPatients([])
+        setLoading(false)
+        return
+      }
+      
+      // Depois buscar os pacientes usando o nutritionist_id
+      console.log('Buscando pacientes para nutritionist_id:', nutritionist.id)
+      const dbPatients = PatientRepository.findByNutritionistId(nutritionist.id)
+      console.log('✅ Pacientes encontrados:', dbPatients.length, 'para nutricionista:', nutritionist.id)
+      
+      // Verificar todos os pacientes no banco para debug
+      const allPatients = PatientRepository.findAll()
+      console.log('Total de pacientes no banco:', allPatients.length)
+      console.log('Pacientes com nutritionist_id:', allPatients.filter(p => p.nutritionist_id))
+      
+      const mappedPatients: Patient[] = dbPatients.map(p => {
+        const userData = UserRepository.findById(p.user_id)
+        const consultations = ConsultationRepository.findByPatientId(p.id)
+        const lastConsult = consultations[0]
+        const daysSinceConsult = lastConsult 
+          ? Math.floor((Date.now() - new Date(lastConsult.date).getTime()) / (1000 * 60 * 60 * 24))
+          : 999
+        
+        return {
+          id: p.id,
+          name: userData?.name || 'Sem nome',
+          avatar: userData?.name?.charAt(0).toUpperCase() || 'P',
+          goal: p.goal || 'Sem objetivo',
+          lastConsultation: lastConsult ? new Date(lastConsult.date).toLocaleDateString('pt-BR') : 'Nunca',
+          status: daysSinceConsult > 30 ? 'alerta' : daysSinceConsult < 7 ? 'novo' : 'ok',
+          statusText: daysSinceConsult > 30 
+            ? `⚠ Sem acompanhamento há ${daysSinceConsult} dias`
+            : daysSinceConsult < 7 
+            ? '➜ Novo peso registrado'
+            : 'Em dia'
+        }
+      })
+      setPatients(mappedPatients)
+      setLoading(false)
+    } catch (error) {
+      // Erro ao carregar dashboard - silenciar
+      setLoading(false)
+    }
+  }
 
   const filteredPatients = patients.filter(patient =>
     patient.name.toLowerCase().includes(searchTerm.toLowerCase())

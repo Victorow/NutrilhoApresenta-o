@@ -12,6 +12,7 @@ import EmailConfirmation from './pages/public/EmailConfirmation'
 import ApprovalStatus from './pages/public/ApprovalStatus'
 import Videos from './pages/public/Videos'
 import Recipes from './pages/public/Recipes'
+import SeedPage from './pages/SeedPage'
 
 // Páginas do Paciente
 import PatientDashboard from './pages/patient/Dashboard'
@@ -29,6 +30,7 @@ import CreateMealPlan from './pages/nutritionist/CreateMealPlan'
 import FoodDatabase from './pages/nutritionist/FoodDatabase'
 import NutritionistProfile from './pages/nutritionist/Profile'
 import Reports from './pages/nutritionist/Reports'
+import PatientRequests from './pages/nutritionist/PatientRequests'
 
 // Páginas compartilhadas
 import Home from './pages/shared/Home'
@@ -58,6 +60,7 @@ function App() {
           <Route path="/status-aprovacao" element={<ApprovalStatus />} />
           <Route path="/videos" element={<Videos />} />
           <Route path="/recipes" element={<Recipes />} />
+          <Route path="/seed" element={<SeedPage />} />
 
           {/* Rota Home para usuários autenticados */}
           <Route path="/home" element={<ProtectedRoute allowedRoles={['patient', 'nutritionist']} />}>
@@ -87,6 +90,7 @@ function App() {
             <Route path="alimentos" element={<FoodDatabase />} />
             <Route path="perfil" element={<NutritionistProfile />} />
             <Route path="relatorios" element={<Reports />} />
+            <Route path="solicitacoes" element={<PatientRequests />} />
             <Route path="chat/:id?" element={<Chat />} />
             <Route path="exames/:patientId" element={<ExamViewer />} />
           </Route>
