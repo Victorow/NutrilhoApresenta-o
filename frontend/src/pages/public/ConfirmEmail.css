@@ -1,0 +1,161 @@
+/* Confirm Email Styles */
+.confirm-email-content {
+  text-align: center;
+  padding: 3rem 0;
+}
+
+.confirm-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.status-icon {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.status-icon.loading {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(126, 217, 87, 0.1));
+}
+
+.status-icon.loading .spinner {
+  color: #8B5CF6;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.status-icon.success {
+  background: linear-gradient(135deg, rgba(126, 217, 87, 0.2), rgba(126, 217, 87, 0.1));
+  color: #7ED957;
+  animation: scaleIn 0.5s ease;
+}
+
+.status-icon.error {
+  background: linear-gradient(135deg, rgba(255, 107, 107, 0.2), rgba(255, 107, 107, 0.1));
+  color: #FF6B6B;
+  animation: shake 0.5s ease;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-10px);
+  }
+  75% {
+    transform: translateX(10px);
+  }
+}
+
+.confirm-status h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.confirm-status p {
+  font-size: 1rem;
+  color: #666;
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+.countdown-box {
+  padding: 1rem 2rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(107, 182, 214, 0.1));
+  border-radius: 12px;
+  margin: 1rem 0;
+}
+
+.countdown-box p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #1a1a1a;
+}
+
+.countdown-box strong {
+  color: #8B5CF6;
+  font-size: 1.1rem;
+}
+
+.error-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 400px;
+  margin-top: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .confirm-email-content {
+    padding: 2rem 0;
+  }
+
+  .status-icon {
+    width: 100px;
+    height: 100px;
+  }
+
+  .status-icon svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .confirm-status h2 {
+    font-size: 1.5rem;
+  }
+
+  .countdown-box {
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .status-icon {
+    width: 80px;
+    height: 80px;
+  }
+
+  .status-icon svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .confirm-status h2 {
+    font-size: 1.25rem;
+  }
+
+  .confirm-status p {
+    font-size: 0.9rem;
+  }
+}

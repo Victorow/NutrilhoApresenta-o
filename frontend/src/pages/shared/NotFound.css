@@ -1,0 +1,37 @@
+.not-found-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #F0F4FF 0%, #E8F5E9 100%);
+}
+
+.not-found-content {
+  text-align: center;
+  animation: slideUp 0.6s ease-out;
+}
+
+.not-found-animation {
+  font-size: 8rem;
+  margin-bottom: var(--spacing-xl);
+  animation: float 3s ease-in-out infinite;
+}
+
+.not-found-content h1 {
+  font-size: 6rem;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: var(--spacing-sm);
+}
+
+.not-found-content h2 {
+  margin-bottom: var(--spacing-md);
+}
+
+.not-found-content p {
+  color: var(--text-secondary);
+  font-size: 1.125rem;
+  margin-bottom: var(--spacing-xl);
+}

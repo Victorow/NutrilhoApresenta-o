@@ -1,0 +1,353 @@
+.exam-viewer-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: 2rem 0;
+}
+
+.exam-viewer-page .container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.exam-layout {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+/* Exams List */
+.exams-list {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  height: fit-content;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+.exams-list h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: #1a1a1a;
+}
+
+.exam-card {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 0.75rem;
+}
+
+.exam-card:hover {
+  border-color: #7ED957;
+  background: #f8fef5;
+  transform: translateX(4px);
+}
+
+.exam-card.selected {
+  border-color: #8B5CF6;
+  background: linear-gradient(135deg, rgba(126, 217, 87, 0.1), rgba(139, 92, 246, 0.1));
+}
+
+.exam-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8B5CF6, #6BB6D6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: white;
+}
+
+.exam-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.exam-info h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #1a1a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exam-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.exam-meta span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+.exam-size {
+  font-size: 0.75rem;
+  color: #999;
+}
+
+/* Exam Viewer */
+.exam-viewer {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.viewer-header {
+  padding: 2rem;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.viewer-header h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: #1a1a1a;
+}
+
+.viewer-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.viewer-meta span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.viewer-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.viewer-content {
+  padding: 2rem;
+  min-height: 500px;
+}
+
+.pdf-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: #666;
+}
+
+.pdf-placeholder svg {
+  color: #8B5CF6;
+  margin-bottom: 1rem;
+}
+
+.pdf-placeholder p {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.pdf-info {
+  font-size: 0.9rem !important;
+  color: #999 !important;
+}
+
+/* Empty State */
+.empty-viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 500px;
+  padding: 2rem;
+  color: #999;
+}
+
+.empty-viewer svg {
+  color: #ddd;
+  margin-bottom: 1.5rem;
+}
+
+.empty-viewer h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #666;
+}
+
+.empty-viewer p {
+  font-size: 0.95rem;
+  color: #999;
+}
+
+/* Exam Notes */
+.exam-notes {
+  padding: 2rem;
+  background: linear-gradient(135deg, #f8fef5, #f3f0ff);
+  border-top: 1px solid #e9ecef;
+}
+
+.exam-notes h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: #1a1a1a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.exam-notes h3::before {
+  content: '📝';
+  font-size: 1.25rem;
+}
+
+.exam-notes p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #444;
+}
+
+/* Upload Card */
+.upload-card {
+  margin-top: 2rem;
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.upload-card h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #1a1a1a;
+}
+
+.upload-card > p {
+  font-size: 0.95rem;
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.upload-area {
+  border: 2px dashed #8B5CF6;
+  border-radius: 12px;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, rgba(126, 217, 87, 0.05), rgba(139, 92, 246, 0.05));
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+  border-color: #7ED957;
+  background: linear-gradient(135deg, rgba(126, 217, 87, 0.1), rgba(139, 92, 246, 0.1));
+  transform: translateY(-2px);
+}
+
+.upload-area svg {
+  color: #8B5CF6;
+  margin-bottom: 1rem;
+}
+
+.upload-area p {
+  font-size: 1.1rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem;
+  color: #1a1a1a;
+}
+
+.upload-area span {
+  font-size: 0.85rem;
+  color: #999;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .exam-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .exams-list {
+    max-height: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .exam-viewer-page .container {
+    padding: 0 1rem;
+  }
+
+  .viewer-header {
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+
+  .viewer-actions {
+    width: 100%;
+  }
+
+  .viewer-actions button {
+    flex: 1;
+  }
+
+  .viewer-content {
+    padding: 1.5rem;
+    min-height: 400px;
+  }
+
+  .exam-meta {
+    flex-direction: column;
+  }
+
+  .upload-area {
+    padding: 2rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .exam-card {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .exam-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .viewer-header h2 {
+    font-size: 1.25rem;
+  }
+
+  .viewer-meta {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
