@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Calendar, Clock, TrendingUp, ArrowLeft, UtensilsCrossed } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, Clock, TrendingUp, ArrowLeft } from 'lucide-react';
 import Button from '../../components/Button';
-import EmptyState from '../../components/EmptyState';
 import './MealPlan.css';
 
 interface Food {

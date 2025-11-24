@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Plus, X, Copy, Save, Send } from 'lucide-react';
 import Button from '../../components/Button';
 import Input from '../../components/Input';
+import ToastContainer from '../../components/ToastContainer';
+import { useToast } from '../../hooks/useToast';
 import './CreateMealPlan.css';
 
 interface Food {
@@ -22,6 +25,9 @@ interface Meal {
 }
 
 export default function CreateMealPlan() {
+  const navigate = useNavigate();
+  const { toasts, showSuccess, showError, removeToast } = useToast();
+  
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMeal, setSelectedMeal] = useState<string>('breakfast');
   const [meals, setMeals] = useState<Meal[]>([
@@ -98,11 +104,57 @@ export default function CreateMealPlan() {
     };
   };
 
+  const handleSaveDraft = () => {
+    try {
+      // Salvar rascunho no localStorage
+      localStorage.setItem('meal_plan_draft', JSON.stringify(meals));
+      showSuccess('Rascunho salvo com sucesso!');
+    } catch (error) {
+      showError('Erro ao salvar rascunho. Tente novamente.');
+    }
+  };
+
+  const handleSendToPatient = () => {
+    try {
+      // Validar se há pelo menos uma refeição com alimentos
+      const hasFood = meals.some(meal => meal.foods.length > 0);
+      
+      if (!hasFood) {
+        showError('Adicione pelo menos um alimento antes de enviar o plano.');
+        return;
+      }
+
+      // Aqui você pode adicionar a lógica para enviar ao backend
+      // const response = await api.post('/meal-plans', { meals, patientId: selectedPatient });
+      
+      // Salvar no localStorage por enquanto
+      const savedPlans = JSON.parse(localStorage.getItem('meal_plans') || '[]');
+      savedPlans.push({
+        id: Date.now().toString(),
+        meals,
+        createdAt: new Date().toISOString(),
+        totals: calculateTotals()
+      });
+      localStorage.setItem('meal_plans', JSON.stringify(savedPlans));
+
+      // Mostrar toast de sucesso
+      showSuccess('Plano alimentar enviado com sucesso ao paciente! 🎉');
+
+      // Redirecionar para home após 1.5 segundos
+      setTimeout(() => {
+        navigate('/home');
+      }, 1500);
+    } catch (error) {
+      showError('Erro ao enviar plano. Tente novamente.');
+    }
+  };
+
   const totals = calculateTotals();
   const currentMeal = getCurrentMeal();
 
   return (
     <div className="create-meal-plan-page">
+      <ToastContainer toasts={toasts} removeToast={removeToast} />
       <div className="container">
         <div className="page-header">
           <div>
@@ -113,10 +165,10 @@ export default function CreateMealPlan() {
             <Button variant="outline" icon={<Copy size={18} />}>
               Duplicar Plano
             </Button>
-            <Button variant="outline" icon={<Save size={18} />}>
+            <Button variant="outline" icon={<Save size={18} />} onClick={handleSaveDraft}>
               Salvar Rascunho
             </Button>
-            <Button variant="primary" icon={<Send size={18} />}>
+            <Button variant="primary" icon={<Send size={18} />} onClick={handleSendToPatient}>
               Enviar ao Paciente
             </Button>
           </div>
