@@ -34,7 +34,7 @@ export default function ProgressTracking() {
     notes: '',
   });
   const [records, setRecords] = useState<ProgressRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [_loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (user?.id) {
@@ -76,17 +76,19 @@ export default function ProgressTracking() {
     try {
       const patient = PatientRepository.findByUserId(user!.id);
       if (patient) {
+        const weightValue = formData.weight ? parseFloat(formData.weight) : undefined;
+        const waistValue = formData.waist ? parseFloat(formData.waist) : undefined;
+        const hipValue = formData.hip ? parseFloat(formData.hip) : undefined;
+        const armValue = formData.arm ? parseFloat(formData.arm) : undefined;
+        
         ProgressRecordRepository.create({
           patient_id: patient.id,
           date: new Date().toISOString().split('T')[0],
-          weight: parseFloat(formData.weight) || null,
-          waist: parseFloat(formData.waist) || null,
-          hip: parseFloat(formData.hip) || null,
-          arm: parseFloat(formData.arm) || null,
-          body_fat: null,
-          muscle_mass: null,
-          bmi: null,
-          notes: formData.notes || null
+          weight: weightValue,
+          waist: waistValue,
+          hip: hipValue,
+          arm: armValue,
+          notes: formData.notes || undefined
         });
         loadRecords();
         setShowForm(false);

@@ -572,6 +572,22 @@ class DatabaseService {
   }
 
   /**
+   * Salva o banco de dados (compatibilidade - o banco é salvo automaticamente)
+   */
+  public saveDatabase(): void {
+    // O banco é salvo automaticamente no localStorage via exportDatabase
+    // Este método existe apenas para compatibilidade com código existente
+    if (this.db) {
+      try {
+        const data = this.db.export();
+        localStorage.setItem(this.DB_NAME, JSON.stringify(Array.from(data)));
+      } catch (error) {
+        console.warn('Erro ao salvar banco de dados:', error);
+      }
+    }
+  }
+
+  /**
    * Retorna estatísticas do banco
    */
   public getStats(): Record<string, number> {

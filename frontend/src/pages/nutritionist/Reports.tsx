@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Download, TrendingUp, Users, Award, Activity, Home } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../../contexts/AuthContext';
-import { PatientRepository, ConsultationRepository, ProgressRecordRepository, MealPlanRepository, NutritionistRepository } from '../../database';
+import { PatientRepository, ConsultationRepository, ProgressRecordRepository, NutritionistRepository } from '../../database';
 import Button from '../../components/Button';
 import './Reports.css';
 

@@ -126,19 +126,25 @@ export default function NutritionistProfile() {
   };
 
   const handleSave = async () => {
-    if (!user?.id || !user.nutritionistId) return;
+    if (!user?.id) return;
 
     try {
-      await UserRepository.update(user.id, {
+      const nutritionistData = NutritionistRepository.findByUserId(user.id);
+      if (!nutritionistData) {
+        alert('Nutricionista não encontrado');
+        return;
+      }
+
+      UserRepository.update(user.id, {
         name: formData.name,
         phone: formData.phone,
         city: formData.city,
         state: formData.state
       });
 
-      await NutritionistRepository.update(user.nutritionistId, {
+      NutritionistRepository.update(nutritionistData.id, {
         bio: formData.bio,
-        specialization: formData.specializations[0] || ''
+        specialty: formData.specializations[0] || ''
       });
 
       alert('Perfil atualizado com sucesso!');

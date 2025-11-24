@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Users, ArrowLeft, Home, Eye, Calendar, TrendingUp, Filter, Plus, X, Mail, Phone, Target, Weight, UserPlus } from 'lucide-react';
+import { Search, Users, ArrowLeft, Eye, Calendar, TrendingUp, Filter, Plus, X, Mail, Phone, Target, Weight, UserPlus } from 'lucide-react';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import { PatientRepository, UserRepository, NutritionistRepository, PatientRequestRepository } from '../../database';

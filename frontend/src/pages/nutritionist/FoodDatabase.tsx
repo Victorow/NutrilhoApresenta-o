@@ -3,7 +3,7 @@ import { Search, Plus, Edit2, Trash2, X, Download, ExternalLink, AlertCircle } f
 import Button from '../../components/Button';
 import Input from '../../components/Input';
 import { FoodRepository, type Food as DBFood } from '../../database';
-import { tacoApi, type TacoFood } from '../../services/tacoApi';
+import { tacoApi, convertToLocalFood, type TacoFood } from '../../services/tacoApi';
 import { useToast } from '../../hooks/useToast';
 import './FoodDatabase.css';
 
@@ -190,7 +190,7 @@ export default function FoodDatabase() {
       const selectedFoodsArray = tacoFoods.filter(f => selectedTacoFoods.has(f.id));
 
       for (const tacoFood of selectedFoodsArray) {
-        const localFood = tacoApi.convertToLocalFood(tacoFood);
+        const localFood = convertToLocalFood(tacoFood);
         
         // Verificar se já existe (por nome)
         const existing = FoodRepository.findAll().find(f => 

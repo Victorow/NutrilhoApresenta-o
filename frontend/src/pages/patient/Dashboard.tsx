@@ -21,10 +21,10 @@ export default function PatientDashboard() {
   })
   const [weightData, setWeightData] = useState<any[]>([])
   const [todayMeals, setTodayMeals] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [_loading, setLoading] = useState(true)
   const [currentWeight, setCurrentWeight] = useState<number | null>(null)
   const [targetWeight, setTargetWeight] = useState<number | null>(null)
-  const [weightDiff, setWeightDiff] = useState<number>(0)
+  const [_weightDiff, setWeightDiff] = useState<number>(0) // Peso perdido (não usado atualmente mas mantido para uso futuro)
   const [lastMeasurement, setLastMeasurement] = useState<any>(null)
 
   useEffect(() => {

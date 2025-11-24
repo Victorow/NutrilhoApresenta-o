@@ -69,63 +69,7 @@ export default function SelectPatient() {
     }
   };
 
-  // Dados mockados de pacientes (fallback)
-  const mockPatients: Patient[] = [
-    {
-      id: '1',
-      name: 'Maria Silva',
-      email: 'maria@email.com',
-      age: 32,
-      status: 'active',
-      lastConsultation: '15/11/2025',
-      avatar: 'MS'
-    },
-    {
-      id: '2',
-      name: 'João Santos',
-      email: 'joao@email.com',
-      age: 28,
-      status: 'active',
-      lastConsultation: '18/11/2025',
-      avatar: 'JS'
-    },
-    {
-      id: '3',
-      name: 'Ana Costa',
-      email: 'ana@email.com',
-      age: 45,
-      status: 'active',
-      lastConsultation: '20/11/2025',
-      avatar: 'AC'
-    },
-    {
-      id: '4',
-      name: 'Pedro Oliveira',
-      email: 'pedro@email.com',
-      age: 35,
-      status: 'active',
-      lastConsultation: '10/11/2025',
-      avatar: 'PO'
-    },
-    {
-      id: '5',
-      name: 'Carla Mendes',
-      email: 'carla@email.com',
-      age: 29,
-      status: 'active',
-      lastConsultation: '22/11/2025',
-      avatar: 'CM'
-    },
-    {
-      id: '6',
-      name: 'Lucas Ferreira',
-      email: 'lucas@email.com',
-      age: 41,
-      status: 'inactive',
-      lastConsultation: '05/10/2025',
-      avatar: 'LF'
-    }
-  ];
+  // Dados mockados de pacientes (fallback) - removido pois não é usado
 
   const filteredPatients = patients.filter(patient =>
     patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

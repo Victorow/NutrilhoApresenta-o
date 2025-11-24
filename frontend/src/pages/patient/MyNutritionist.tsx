@@ -41,6 +41,7 @@ export default function MyNutritionist() {
 
       setHasNutritionist(true);
       const nutritionistData = NutritionistRepository.findById(patientData.nutritionist_id);
+      if (!nutritionistData) return;
       const userData = UserRepository.findById(nutritionistData.user_id);
 
       if (userData && nutritionistData) {
@@ -305,7 +306,7 @@ export default function MyNutritionist() {
             <div className="specialties-card card">
               <h2>Especialidades</h2>
               <div className="specialties-list">
-                {nutritionist.specialties.map((spec, index) => (
+                {nutritionist.specialties.map((spec: string, index: number) => (
                   <div key={index} className="specialty-badge">
                     {spec}
                   </div>

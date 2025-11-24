@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Calendar, Phone, Mail, MapPin, Target, Activity, TrendingDown, FileText, MessageCircle, Edit } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+// import { useAuth } from '../../contexts/AuthContext'; // Não usado neste componente
 import { PatientRepository, UserRepository, ProgressRecordRepository, ConsultationRepository, MealPlanRepository } from '../../database';
 import Button from '../../components/Button';
 import './PatientManagement.css';
@@ -12,7 +12,7 @@ export default function PatientManagement() {
   const params = useParams();
   // A rota usa :id, não :patientId, então precisamos pegar 'id'
   const patientId = params.id;
-  const { user } = useAuth();
+  // const { user } = useAuth(); // Não usado neste componente
   const [activeTab, setActiveTab] = useState<'overview' | 'progress' | 'plans' | 'consultations'>('overview');
   const [patient, setPatient] = useState<any>(null);
   const [weightData, setWeightData] = useState<any[]>([]);
@@ -69,7 +69,7 @@ export default function PatientManagement() {
 
       console.log('PatientManagement: Dados do usuário encontrados:', userData);
 
-      const age = patientData.age || (userData.birth_date 
+      const age = patientData.age || (userData.birth_date
         ? new Date().getFullYear() - new Date(userData.birth_date).getFullYear()
         : 0);
 

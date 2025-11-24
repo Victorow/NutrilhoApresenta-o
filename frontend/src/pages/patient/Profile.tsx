@@ -30,11 +30,11 @@ export default function PatientProfile() {
   }, [user]);
 
   const loadProfile = async () => {
-    if (!user?.id || !user.patientId) return;
+    if (!user?.id) return;
 
     try {
-      const userData = await UserRepository.findById(user.id);
-      const patientData = await PatientRepository.findById(user.patientId);
+      const userData = UserRepository.findById(user.id);
+      const patientData = PatientRepository.findByUserId(user.id);
 
       if (userData && patientData) {
         setProfile({
@@ -57,10 +57,16 @@ export default function PatientProfile() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!user?.id || !user.patientId) return;
+    if (!user?.id) return;
 
     try {
-      await UserRepository.update(user.id, {
+      const patientData = PatientRepository.findByUserId(user.id);
+      if (!patientData) {
+        showToast('Paciente não encontrado', 'error');
+        return;
+      }
+
+      UserRepository.update(user.id, {
         name: profile.name,
         phone: profile.phone,
         birth_date: profile.birthdate,
@@ -68,13 +74,19 @@ export default function PatientProfile() {
         state: profile.state
       });
 
-      await PatientRepository.update(user.patientId, {
-        current_weight: parseFloat(profile.weight) || 0,
-        height: parseFloat(profile.height) || 0,
+      PatientRepository.update(patientData.id, {
+        current_weight: parseFloat(profile.weight) || undefined,
+        height: parseFloat(profile.height) || undefined,
         goal: profile.goal
       });
 
-      await updateProfile();
+      updateProfile({
+        name: profile.name,
+        phone: profile.phone,
+        birth_date: profile.birthdate,
+        city: profile.city,
+        state: profile.state
+      });
       showToast('Perfil atualizado com sucesso!', 'success');
       setIsEditing(false);
       loadProfile();

@@ -61,7 +61,7 @@ export default function MealPlan() {
           setPlanName(activePlan.name || 'Plano Alimentar');
           
           // Definir metas diárias do plano
-          const targetCalories = activePlan.target_calories || activePlan.total_calories || 2000;
+          const targetCalories = activePlan.target_calories || 2000;
           if (targetCalories) {
             setDailyGoals({
               calories: targetCalories,
@@ -138,7 +138,7 @@ export default function MealPlan() {
             
             setPlanName(latestPlan.name || 'Plano Alimentar');
             
-            const targetCalories = latestPlan.target_calories || latestPlan.total_calories || 2000;
+            const targetCalories = latestPlan.target_calories || 2000;
             setDailyGoals({
               calories: targetCalories,
               protein: Math.round(targetCalories * 0.3 / 4),

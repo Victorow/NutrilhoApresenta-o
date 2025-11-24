@@ -30,18 +30,21 @@ export default function Chat() {
 
     try {
       // Determinar o outro usuário (nutricionista ou paciente)
-      let otherId = null;
-      if (user.role === 'patient' && user.patientId) {
-        const patientData = await PatientRepository.findById(user.patientId);
+      let otherId: string | null = null;
+      if (user.role === 'patient') {
+        const patientData = PatientRepository.findByUserId(user.id);
         if (patientData?.nutritionist_id) {
-          const nutritionistData = await NutritionistRepository.findById(patientData.nutritionist_id);
-          otherId = nutritionistData?.user_id;
+          const nutritionistData = NutritionistRepository.findById(patientData.nutritionist_id);
+          otherId = nutritionistData?.user_id || null;
         }
-      } else if (user.role === 'nutritionist' && user.nutritionistId) {
+      } else if (user.role === 'nutritionist') {
         // Pegar primeiro paciente para demo
-        const patients = await PatientRepository.findByNutritionistId(user.nutritionistId);
-        if (patients.length > 0) {
-          otherId = patients[0].user_id;
+        const nutritionistData = NutritionistRepository.findByUserId(user.id);
+        if (nutritionistData) {
+          const patients = PatientRepository.findByNutritionistId(nutritionistData.id);
+          if (patients.length > 0) {
+            otherId = patients[0].user_id;
+          }
         }
       }
 
@@ -53,21 +56,25 @@ export default function Chat() {
       }
 
       // Carregar mensagens
-      const allMessages = await MessageRepository.findConversation(user.id, otherId);
-      const formattedMessages = allMessages.map((m: any) => ({
-        id: m.id,
-        sender: m.sender_id === user.id ? 'me' : 'other',
-        text: m.content,
-        time: new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        status: m.is_read ? 'read' : 'delivered'
-      }));
+      const allMessages = MessageRepository.findConversation(user.id, otherId);
+      const formattedMessages: Message[] = allMessages.map((m: any) => {
+        const isRead = (m.is_read === 1 || m.read === 1);
+        return {
+          id: m.id,
+          sender: (m.sender_id === user.id ? 'me' : 'other') as 'me' | 'other',
+          text: m.content,
+          time: new Date(m.timestamp || m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          status: (isRead ? 'read' : 'delivered') as 'sent' | 'delivered' | 'read'
+        };
+      });
 
       setMessages(formattedMessages);
 
       // Marcar mensagens como lidas
       for (const m of allMessages) {
-        if (m.receiver_id === user.id && !m.is_read) {
-          await MessageRepository.markAsRead(m.id);
+        const isRead = (m.is_read === 1 || m.read === 1);
+        if (m.receiver_id === user.id && !isRead) {
+          MessageRepository.markAsRead(m.id);
         }
       }
     } catch (error) {
@@ -91,15 +98,15 @@ export default function Chat() {
     if (!message.trim() || !user?.id || !otherUserId) return;
 
     try {
-      const createdMessage = await MessageRepository.create({
+      const messageId = MessageRepository.create({
         sender_id: user.id,
         receiver_id: otherUserId,
         content: message,
-        is_read: false
+        read: 0
       });
 
       const newMessage: Message = {
-        id: createdMessage.id,
+        id: messageId,
         sender: 'me',
         text: message,
         time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),

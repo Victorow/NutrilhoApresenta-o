@@ -5,7 +5,7 @@ import Header from '../../components/Header'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
 import { useAuth } from '../../contexts/AuthContext'
-import { PatientRepository, UserRepository, MealPlanRepository, ConsultationRepository, NutritionistRepository } from '../../database'
+import { PatientRepository, UserRepository, ConsultationRepository, NutritionistRepository } from '../../database'
 import './NutritionistDashboard.css'
 
 interface Patient {
@@ -23,7 +23,7 @@ export default function NutritionistDashboard() {
   const { user } = useAuth()
   const [searchTerm, setSearchTerm] = useState('')
   const [patients, setPatients] = useState<Patient[]>([])
-  const [loading, setLoading] = useState(true)
+  const [_loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (user?.id) {

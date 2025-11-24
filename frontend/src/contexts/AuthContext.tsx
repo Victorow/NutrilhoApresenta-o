@@ -9,6 +9,10 @@ interface User {
   avatar?: string
   crn?: string
   status?: 'pending' | 'approved' | 'rejected'
+  phone?: string
+  birth_date?: string
+  city?: string
+  state?: string
 }
 
 interface AuthContextType {
@@ -169,8 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             bio: userData.bio,
             years_experience: userData.experience || 0,
             accepts_new_patients: 1,
-            rating: 0,
-            total_patients: 0
+            rating: 0
           })
         }
       } catch (profileError) {

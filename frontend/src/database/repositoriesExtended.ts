@@ -120,12 +120,13 @@ export interface Message {
   receiver_id: string;
   content: string;
   read: number;
+  is_read?: number;
   timestamp: string;
 }
 
 export const MessageRepository = {
   create(data: Omit<Message, 'id' | 'timestamp'>): string {
-    return db.insert('messages', { ...data, read: 0 });
+    return db.insert('messages', { ...data, read: 0, is_read: 0 });
   },
 
   findById(id: string): Message | null {

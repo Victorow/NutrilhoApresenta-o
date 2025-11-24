@@ -18,6 +18,11 @@ export interface User {
   avatar?: string;
   phone?: string;
   email_verified: number;
+  birth_date?: string;
+  city?: string;
+  state?: string;
+  patientId?: string;
+  nutritionistId?: string;
   created_at: string;
   updated_at: string;
 }
@@ -49,10 +54,12 @@ export interface Nutritionist {
   user_id: string;
   crn: string;
   specialty?: string;
+  specialization?: string;
   bio?: string;
   years_experience?: number;
   education?: string;
   consultation_price?: number;
+  rating?: number;
   accepts_new_patients: number;
   created_at: string;
   updated_at: string;
@@ -109,6 +116,7 @@ export interface MealPlan {
   start_date?: string;
   end_date?: string;
   target_calories?: number;
+  total_calories?: number;
   target_protein?: number;
   target_carbs?: number;
   target_fats?: number;
@@ -124,6 +132,7 @@ export interface Meal {
   description?: string;
   meal_type?: string;
   day_of_week?: number;
+  order_index?: number;
   total_calories?: number;
   created_at: string;
 }
